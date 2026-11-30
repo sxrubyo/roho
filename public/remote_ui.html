@@ -1,0 +1,3227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Roho</title>
+<link rel="icon" href="/logos/konnect.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face {
+    font-family: "Geist";
+    src: url("/fonts/Geist-Variable.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: "Geist Mono";
+    src: url("/fonts/GeistMono-Variable.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --canvas: #000000;
+    --bar: #0c0c0f;
+    --bar-edge: rgba(255, 255, 255, 0.065);
+    --module-top: #17171b;
+    --module-bot: #111114;
+    --module-edge: rgba(255, 255, 255, 0.09);
+    --key-top: #222227;
+    --key-bot: #19191d;
+    --key-hover-top: #29292f;
+    --key-hover-bot: #202025;
+    --key-edge: rgba(255, 255, 255, 0.075);
+    --key-edge-hi: rgba(255, 255, 255, 0.16);
+    --titanium: #f5f5f7;
+    --titanium-ink: #000000;
+    --label-primary: #f5f5f7;
+    --label-secondary: #86868b;
+    --label-tertiary: #48484a;
+    --led-live: #30d158;
+    --led-wake: #ff9f0a;
+    --led-off: #48484a;
+    --spring: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100dvh;
+    background: var(--canvas);
+    color: var(--label-primary);
+    font-family: "Geist", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+  }
+
+  button {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition:
+      transform 45ms cubic-bezier(0.2, 0, 0, 1),
+      background-color 75ms ease,
+      border-color 75ms ease,
+      color 75ms ease,
+      box-shadow 75ms ease;
+  }
+
+  button:focus-visible {
+    outline: 2px solid rgba(245, 245, 247, 0.45);
+    outline-offset: 2px;
+  }
+
+  .ph {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  /* =========================================================
+     APP SHELL OVER PURE #000000 CANVAS
+     ========================================================= */
+  .shell {
+    display: grid;
+    grid-template-rows: 50px 1fr;
+    height: 100dvh;
+    padding: 10px;
+    gap: 10px;
+  }
+
+  /* --- 1. CLEAN TOP NAV BAR --- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px 0 14px;
+    background: var(--canvas);
+    border: 1px solid transparent;
+  }
+
+  .nav-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 660;
+    letter-spacing: -0.04em;
+    color: var(--label-primary);
+    text-decoration: none;
+  }
+
+  .wordmark-mark {
+    width: 21px;
+    height: 21px;
+    flex: 0 0 auto;
+    fill: currentColor;
+  }
+
+  .sidebar-toggle {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    color: var(--label-secondary);
+  }
+
+  .sidebar-toggle .ph { width: 18px; height: 18px; }
+
+  .sidebar-toggle:hover {
+    color: var(--label-primary);
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .latency-pill {
+    font-family: "Geist Mono", monospace;
+    font-size: 11px;
+    color: var(--label-secondary);
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #141418;
+    border: 1px solid var(--key-edge);
+    opacity: 0;
+    transition: opacity 150ms ease;
+    pointer-events: none;
+  }
+
+  .latency-pill.visible { opacity: 1; }
+
+  /* Right Utility Popover Triggers */
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+  }
+
+  /* Frosted Apple Popovers */
+  .popover {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 308px;
+    background: rgba(22, 22, 26, 0.95);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
+      0 24px 54px rgba(0, 0, 0, 0.8);
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 40;
+  }
+
+  .popover.open { display: flex; }
+
+  .pop-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--label-primary);
+  }
+
+  .pop-sub {
+    font-size: 11.5px;
+    color: var(--label-secondary);
+    line-height: 1.4;
+  }
+
+  .pop-row { display: flex; gap: 6px; }
+
+  .pop-input {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 9px;
+    border: 1px solid var(--key-edge);
+    background: #101013;
+    color: var(--label-primary);
+    font: inherit;
+    font-size: 12.5px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .pop-input:focus { border-color: rgba(245, 245, 247, 0.36); }
+
+  .pop-action {
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 9px;
+    background: var(--titanium);
+    color: var(--titanium-ink);
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .pop-action:hover { opacity: 0.92; }
+
+  .url-box {
+    flex: 1;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    padding: 0 11px;
+    border-radius: 9px;
+    background: #101013;
+    border: 1px solid var(--key-edge);
+    font-family: "Geist Mono", monospace;
+    font-size: 11.5px;
+    color: var(--label-primary);
+    user-select: all;
+    -webkit-user-select: all;
+  }
+
+  .shortcut-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 12px;
+  }
+
+  .sc-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--label-secondary);
+  }
+
+  .sc-kbd {
+    font-family: "Geist Mono", monospace;
+    font-size: 10.5px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: #1b1b20;
+    border: 1px solid var(--key-edge);
+    color: var(--label-primary);
+  }
+
+  /* =========================================================
+     2. MAIN WORKSPACE: COLLAPSIBLE SIDEBAR + OPEN #000000 DECK
+     ========================================================= */
+  .body-layout {
+    display: flex;
+    gap: 10px;
+    min-height: 0;
+  }
+
+  /* --- 2A. COLLAPSIBLE SIDEBAR --- */
+  .sidebar {
+    width: 58px;
+    flex-shrink: 0;
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    overflow: hidden;
+    transition: width 160ms var(--spring);
+  }
+
+  .sidebar.expanded { width: 204px; }
+
+  .rail-btn {
+    position: relative;
+    width: 100%;
+    height: 38px;
+    border-radius: 11px;
+    padding: 0 9px;
+    justify-content: flex-start;
+    gap: 11px;
+    color: var(--label-secondary);
+    white-space: nowrap;
+  }
+
+  .rail-btn .ph {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+  }
+
+  .rail-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    opacity: 0;
+    transform: translateX(-4px);
+    transition: opacity 110ms ease, transform 140ms var(--spring);
+    pointer-events: none;
+  }
+
+  .sidebar.expanded .rail-label {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .rail-btn:hover {
+    color: var(--label-primary);
+    background: rgba(255, 255, 255, 0.055);
+  }
+
+  .rail-btn.active {
+    background: #1c1c21;
+    border-color: var(--key-edge);
+    color: var(--label-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .rail-btn.active::before {
+    content: "";
+    position: absolute;
+    left: -10px;
+    top: 10px;
+    bottom: 10px;
+    width: 2.5px;
+    border-radius: 99px;
+    background: var(--titanium);
+  }
+
+  .rail-btn.inverted {
+    background: var(--titanium);
+    border-color: var(--titanium);
+    color: var(--titanium-ink);
+  }
+
+  .rail-sep {
+    width: calc(100% - 14px);
+    align-self: center;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.07);
+    margin: 4px 0;
+  }
+
+  .rail-spacer { flex: 1; }
+
+  /* --- 2B. PURE #000000 CANVAS STAGE --- */
+  body[data-tv-page="control"] .open-canvas { background: #0b0b0d; }
+
+  .open-canvas {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    padding: 0;
+  }
+
+  /* PAIRED MODULES: #1 [gap] #2 */
+  .paired-remote {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    height: 100%;
+    max-height: 760px;
+    margin: auto 0;
+  }
+
+  .hw-module {
+    position: relative;
+    background: linear-gradient(180deg, var(--module-top) 0%, var(--module-bot) 100%);
+    border: 1px solid var(--module-edge);
+    border-radius: 24px;
+    padding: 22px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.11),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+      0 26px 56px rgba(0, 0, 0, 0.78);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+  }
+
+  .remote-body { flex: 1; min-width: 0; padding: 0; }
+
+  /* =========================================================
+     TACTILE KEYS & CONTROLS
+     ========================================================= */
+  .hw-key {
+    background: linear-gradient(180deg, var(--key-top) 0%, var(--key-bot) 100%);
+    border: 1px solid var(--key-edge);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.065),
+      0 2px 5px rgba(0, 0, 0, 0.35);
+    color: var(--label-primary);
+  }
+
+  @media (hover: hover) {
+    .hw-key:not(.muted):not(.active-titanium):hover {
+      background: linear-gradient(180deg, var(--key-hover-top) 0%, var(--key-hover-bot) 100%);
+      border-color: var(--key-edge-hi);
+    }
+  }
+
+  .hw-key:not(.muted):not(.active-titanium):active,
+  .hw-key:not(.muted):not(.active-titanium).pressed {
+    transform: scale(0.955);
+    background: #2b2b32;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+  }
+
+  .hw-key.muted,
+  .hw-key.active-titanium {
+    background: var(--titanium);
+    border-color: var(--titanium);
+    color: var(--titanium-ink);
+    box-shadow: 0 2px 12px rgba(255, 255, 255, 0.16);
+  }
+
+  .hw-key.muted:active,
+  .hw-key.active-titanium:active,
+  .hw-key.muted.pressed,
+  .hw-key.active-titanium.pressed {
+    transform: scale(0.955);
+    background: #e2e2e7;
+  }
+
+  /* --- BLOCK #1 TOP: Status Capsule + Moon + Power --- */
+  .chassis-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .state-capsule {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: #0d0d10;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  }
+
+  .sleep-face { display: none; width: 23px; height: 23px; flex: none; color: #fff; }
+  .state-capsule[data-asleep] .sleep-face { display: block; }
+  .state-capsule[data-asleep] .led { display: none; }
+  .audio-note { display: none; width: 16px; height: 16px; flex: none; background: #e7c85b; -webkit-mask: url('/icons/music-notes-simple-fill.svg') center / contain no-repeat; mask: url('/icons/music-notes-simple-fill.svg') center / contain no-repeat; }
+  .state-capsule[data-audio-only] { gap: 7px; }
+  .state-capsule[data-audio-only] .audio-note { display: block; }
+  .state-capsule[data-audio-only] .led { display: none; }
+  .state-capsule:has(#statusText[data-artwork]) .led { display: none; }
+  .state-capsule:has(#statusMessage:not([hidden])) > :not(#statusMessage) { display: none; }
+
+  .led {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--led-off);
+    flex-shrink: 0;
+    transition: background-color 200ms ease;
+  }
+
+  .led.on { background: var(--led-live); }
+  .led.waking {
+    background: var(--led-wake);
+    animation: wakePulse 1.1s ease-in-out infinite;
+  }
+
+  @keyframes wakePulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .state-text {
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--label-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #statusText[data-artwork] { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  #statusText img { flex: none; width: 20px; height: 20px; border-radius: 4px; object-fit: contain; }
+  #statusText .status-wordmark { width: auto; height: 18px; max-width: 100%; border-radius: 0; }
+  #statusText .status-name { overflow: hidden; text-overflow: ellipsis; }
+
+  .hw-circle {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    color: var(--label-secondary);
+  }
+
+  .hw-circle:not(.active-titanium):hover { color: var(--label-primary); }
+
+  /* Tactile hardware red Power button */
+  #btnPower.hw-circle {
+    position: relative;
+    background: linear-gradient(180deg, #c6302c 0%, #9b1f1b 100%);
+    border-color: rgba(255, 136, 130, 0.24);
+    color: rgba(255, 255, 255, 0.9);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.28),
+      0 4px 12px rgba(0, 0, 0, 0.45),
+      0 2px 8px rgba(185, 32, 28, 0.2);
+    transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 160ms ease,
+      background 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease;
+  }
+
+  #btnPower.hw-circle::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(235, 80, 75, 0.55);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #btnPower.hw-circle.active-titanium {
+    background: linear-gradient(180deg, #df3c37 0%, #b72420 100%);
+    border-color: rgba(255, 148, 142, 0.34);
+    color: #ffffff;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+      0 5px 14px rgba(0, 0, 0, 0.48),
+      0 2px 10px rgba(215, 42, 36, 0.26);
+  }
+
+  @media (hover: hover) {
+    #btnPower.hw-circle:hover,
+    #btnPower.hw-circle.active-titanium:hover {
+      background: linear-gradient(180deg, #ea4742 0%, #c42925 100%);
+      border-color: rgba(255, 168, 162, 0.42);
+      color: #ffffff;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.24),
+        0 6px 16px rgba(0, 0, 0, 0.52),
+        0 3px 12px rgba(225, 48, 42, 0.32);
+    }
+  }
+
+  #btnPower.hw-circle:active,
+  #btnPower.hw-circle.pressed,
+  #btnPower.hw-circle.active-titanium:active,
+  #btnPower.hw-circle.active-titanium.pressed {
+    transform: translateY(1.5px) scale(0.91);
+    background: linear-gradient(180deg, #a91f1b 0%, #871613 100%);
+    border-color: rgba(255, 118, 112, 0.22);
+    color: rgba(255, 255, 255, 0.88);
+    box-shadow:
+      inset 0 2px 5px rgba(0, 0, 0, 0.58),
+      0 1px 2px rgba(0, 0, 0, 0.45);
+  }
+
+  #btnPower.hw-circle.power-click {
+    animation: powerDepress 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  #btnPower.hw-circle.power-click::after {
+    animation: powerRing 360ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes powerDepress {
+    0% { transform: translateY(0) scale(1); }
+    30% { transform: translateY(1.5px) scale(0.89); }
+    70% { transform: translateY(-0.5px) scale(1.02); }
+    100% { transform: translateY(0) scale(1); }
+  }
+
+  @keyframes powerRing {
+    0% { transform: scale(0.95); opacity: 0.6; }
+    100% { transform: scale(1.36); opacity: 0; }
+  }
+
+  /* --- BLOCK #1 CENTER: Segmented Switch + Siri Clickpad --- */
+  .pad-module {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+  }
+
+  .seg-switch {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 2px;
+    border-radius: 999px;
+    background: #0d0d10;
+    border: 1px solid rgba(255, 255, 255, 0.065);
+    width: 152px;
+    height: 32px;
+    flex-shrink: 0;
+  }
+
+  .seg-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: calc(50% - 2px);
+    height: calc(100% - 4px);
+    border-radius: 999px;
+    background: #2b2b33;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 1px 3px rgba(0, 0, 0, 0.5);
+    transition: left 120ms var(--spring);
+    pointer-events: none;
+  }
+
+  .seg-switch.cursor-active .seg-thumb { left: 50%; }
+
+  .seg-opt {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--label-secondary);
+    border: none;
+  }
+
+  .seg-opt.active { color: var(--label-primary); }
+
+  .clickpad {
+    position: relative;
+    width: 236px;
+    height: 236px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: radial-gradient(110% 110% at 50% 12%, #24242a 0%, #17171b 68%, #131317 100%);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.11),
+      inset 0 -2px 6px rgba(0, 0, 0, 0.55),
+      0 12px 28px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+  }
+
+  .clickpad::before {
+    content: "";
+    position: absolute;
+    inset: 14px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.03);
+    pointer-events: none;
+  }
+
+  .dpad-sector {
+    position: absolute;
+    color: var(--label-secondary);
+    border: none;
+  }
+
+  .dpad-sector .ph {
+    width: 17px;
+    height: 17px;
+    transition: transform 55ms ease-out, color 55ms ease-out;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .dpad-sector:hover { color: var(--label-primary); }
+  }
+
+  .dpad-up    { top: 0; left: 23%; width: 54%; height: 34%; --travel-y: 1.5px; }
+  .dpad-down  { bottom: 0; left: 23%; width: 54%; height: 34%; --travel-y: -1.5px; }
+  .dpad-left  { left: 0; top: 23%; width: 34%; height: 54%; --travel-x: 1.5px; }
+  .dpad-right { right: 0; top: 23%; width: 34%; height: 54%; --travel-x: -1.5px; }
+
+  .clickpad::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(closest-side, transparent 41%, #0002 66%, #0005 94%, #0009 98%, #ffffff20 100%);
+    mask-image: conic-gradient(from calc(var(--contact-angle, 0deg) - 55deg),
+      transparent, black 32deg 78deg, transparent 110deg);
+    opacity: 0;
+    transition: opacity 100ms ease-out;
+  }
+
+  .clickpad:has(.dpad-sector:is(.pressed, .key-held))::after {
+    opacity: 1;
+    transition-duration: 32ms;
+  }
+  .dpad-sector { z-index: 1; }
+  .dpad-sector:is(.pressed, .key-held) { color: var(--titanium); }
+  @media (prefers-reduced-motion: no-preference) {
+    .dpad-sector:is(.pressed, .key-held) .ph {
+      transform: translate(var(--travel-x, 0px), var(--travel-y, 0px)) scale(.95);
+      transition-duration: 32ms;
+    }
+  }
+
+  .dpad-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 86px;
+    height: 86px;
+    border-radius: 50%;
+    background: radial-gradient(120% 120% at 50% 85%, #26262d 0%, #1c1c21 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      inset 0 2px 5px rgba(0, 0, 0, 0.45),
+      0 2px 8px rgba(0, 0, 0, 0.5);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--label-primary);
+    z-index: 2;
+  }
+
+  .dpad-center:hover {
+    border-color: rgba(255, 255, 255, 0.24);
+    background: radial-gradient(120% 120% at 50% 85%, #2b2b33 0%, #202026 100%);
+  }
+
+  .dpad-center:active, .dpad-center.pressed {
+    transform: translate(-50%, -50%) scale(0.94);
+    background: #19191e;
+  }
+
+  .trackpad {
+    display: none;
+    width: 236px;
+    height: 236px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at center, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+      radial-gradient(110% 110% at 50% 12%, #222228 0%, #151519 100%);
+    background-size: 16px 16px, 100% 100%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
+    touch-action: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--label-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: crosshair;
+  }
+
+  .pad-module.cursor-mode .clickpad { display: none; }
+  .pad-module.cursor-mode .trackpad { display: flex; }
+
+  /* --- BLOCK #1 BOTTOM: Atrás · Inicio · Menú --- */
+  .sys-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .sys-btn {
+    height: 46px;
+    border-radius: 14px;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--label-secondary);
+  }
+
+  .sys-btn .ph { width: 16px; height: 16px; }
+  .sys-btn:hover, .sys-btn:active, .sys-btn.pressed { color: var(--label-primary); }
+
+  /* =========================================================
+     BLOCK #2: Volume + Rockers/Transport + 3x3 Logos + Laya Bar
+     ========================================================= */
+  .vol-module {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .mute-tile {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    flex-shrink: 0;
+    color: var(--label-secondary);
+  }
+
+  .mute-tile:not(.muted):hover { color: var(--label-primary); }
+
+  .vol-track {
+    position: relative;
+    flex: 1;
+    height: 42px;
+    border-radius: 13px;
+    background: #0d0d10;
+    border: 1px solid var(--key-edge);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+    cursor: ew-resize;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px;
+  }
+
+  .vol-rail {
+    position: relative;
+    flex: 1;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.11);
+    pointer-events: none;
+  }
+
+  .vol-fill {
+    position: relative;
+    height: 100%;
+    width: 20%;
+    border-radius: 999px;
+    background: var(--titanium);
+    pointer-events: none;
+    transition: width 18ms linear;
+  }
+
+  .vol-fill::after {
+    content: "";
+    position: absolute;
+    right: -5.5px;
+    top: 50%;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--titanium);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    transform: translateY(-50%) scale(0.9);
+    transition: transform 140ms var(--spring), opacity 120ms ease;
+  }
+
+  .vol-track:hover .vol-fill::after,
+  .vol-track.dragging .vol-fill::after {
+    transform: translateY(-50%) scale(1.18);
+  }
+
+  .vol-track.is-muted .vol-fill::after { opacity: 0; }
+  .vol-track.dragging .vol-fill { transition: none; }
+
+  .vol-caption {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--label-secondary);
+    letter-spacing: -0.01em;
+    pointer-events: none;
+    flex-shrink: 0;
+  }
+
+  .vol-value {
+    min-width: 36px;
+    text-align: right;
+    font-family: "Geist Mono", monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--label-primary);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    flex-shrink: 0;
+  }
+
+  /* Rockers + 2x2 Media Cluster */
+  .deck-grid {
+    flex: 1.05;
+    min-height: 108px;
+    display: grid;
+    grid-template-columns: 1fr 1.48fr 1fr;
+    gap: 9px;
+  }
+
+  .hw-rocker {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: linear-gradient(180deg, #212126 0%, #18181c 100%);
+    border: 1px solid var(--key-edge);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.065),
+      0 2px 6px rgba(0, 0, 0, 0.35);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .rocker-end {
+    flex: 1;
+    min-height: 40px;
+    border: none;
+    border-radius: 0;
+    color: var(--label-primary);
+  }
+
+  .rocker-end:hover { background: rgba(255, 255, 255, 0.055); }
+  .rocker-end:active, .rocker-end.pressed {
+    background: rgba(255, 255, 255, 0.11);
+    transform: scale(0.95);
+  }
+
+  .rocker-groove {
+    font-family: "Geist Mono", monospace;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-align: center;
+    color: var(--label-tertiary);
+    padding: 4px 0;
+    background: rgba(0, 0, 0, 0.24);
+    border-top: 1px solid rgba(255, 255, 255, 0.045);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+  }
+
+  .transport-pad {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .media-key {
+    border-radius: 15px;
+    min-height: 46px;
+    color: var(--label-secondary);
+  }
+
+  .media-key .ph { width: 18px; height: 18px; }
+  .media-key:hover, .media-key:active, .media-key.pressed { color: var(--label-primary); }
+
+  /* 3x3 Official Brand & Inputs Grid */
+  .apps-grid {
+    flex: 1.45;
+    min-height: 150px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 9px;
+  }
+
+  .app-tile {
+    height: 100%;
+    min-height: 44px;
+    border-radius: 14px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--label-secondary);
+  }
+
+  .app-tile:hover { color: var(--label-primary); }
+
+  .app-tile.active {
+    background: #27272e;
+    border-color: rgba(245, 245, 247, 0.42);
+    color: var(--label-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .brand-svg {
+    display: block;
+    pointer-events: none;
+    object-fit: contain;
+    opacity: 0.92;
+    transition: opacity 120ms ease;
+  }
+
+  .app-tile:hover .brand-svg,
+  .app-tile.active .brand-svg { opacity: 1; }
+
+  .logo-youtube { height: 16px;   max-width: 82px; }
+  .logo-netflix { height: 15.5px; max-width: 72px; }
+  .logo-spotify { height: 19px;   max-width: 78px; }
+  .logo-disney  { height: 25px;   max-width: 74px; margin-top: -2px; }
+  .logo-max     { height: 15px;   max-width: 60px; }
+  .logo-prime   { height: 18.5px; max-width: 66px; margin-top: 2px; }
+
+  .app-tile .ph { width: 15.5px; height: 15.5px; opacity: 0.85; }
+
+  /* Direct Input Bar */
+  .direct-bar {
+    height: 46px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: #0d0d10;
+    border: 1px solid var(--key-edge);
+    border-radius: 14px;
+    padding: 0 6px 0 13px;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+    transition: border-color 140ms ease;
+  }
+
+  .direct-bar:focus-within { border-color: rgba(245, 245, 247, 0.34); }
+  .direct-bar > .ph { width: 15px; height: 15px; color: var(--label-tertiary); }
+
+  .direct-input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--label-primary);
+    font: inherit;
+    font-size: 12.5px;
+    letter-spacing: -0.01em;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .direct-input::placeholder { color: var(--label-secondary); }
+
+  .direct-mic {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    color: var(--label-secondary);
+  }
+
+  .direct-mic:hover {
+    color: var(--label-primary);
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .direct-mic.listening {
+    background: var(--titanium);
+    color: var(--titanium-ink);
+  }
+
+  .direct-send {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: #202025;
+    border: 1px solid var(--key-edge);
+    color: var(--label-primary);
+  }
+
+  .direct-send:hover,
+  .direct-send.stop-mode {
+    background: var(--titanium);
+    border-color: var(--titanium);
+    color: var(--titanium-ink);
+  }
+
+  .direct-send .ph, .direct-mic .ph { width: 15px; height: 15px; }
+
+  /* =========================================================
+     RESPONSIVE MOBILE / COMPACT VIEW
+     ========================================================= */
+  @media (max-width: 1020px) {
+    html, body {
+      height: auto;
+      min-height: 100dvh;
+      overflow-y: auto;
+    }
+    .shell {
+      height: auto;
+      min-height: 100dvh;
+      padding: 8px;
+      gap: 8px;
+    }
+    .sidebar-toggle { display: none; }
+    .sidebar { display: none; }
+    .open-canvas { padding: 4px 0 14px; }
+    .paired-remote {
+      flex-direction: column;
+      align-items: center;
+      height: auto;
+      max-height: none;
+      gap: 12px;
+      max-width: 400px;
+    }
+    .remote-body {
+      flex: none;
+      width: 100%;
+      gap: 14px;
+      padding: 18px;
+    }
+    .remote-toolbar, .remote-main, .remote-nav-pad, .remote-playback,
+    .remote-launcher .apps-grid, .control-inputs { display: contents; }
+    .launcher-heading { display: none; }
+    .remote-body .chassis-top { order: 1; }
+    .remote-body .pad-module { order: 2; flex: none; }
+    .remote-body .sys-row { order: 3; margin-bottom: 22px; }
+    .remote-body .vol-module { order: 4; }
+    .remote-body .deck-grid { order: 5; flex: none; }
+    .remote-launcher {
+      order: 6;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 9px;
+      min-height: 150px;
+    }
+    .command-tools { order: 7; }
+    .clickpad, .trackpad {
+      width: 210px;
+      height: 210px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+<link rel="stylesheet" href="/remote_product.css">
+<script src="/remote_product.js" defer></script>
+</head>
+<body data-tv-page="control">
+<!-- PHOSPHOR_SPRITE -->
+
+<div class="shell">
+  <!-- 1. CLEAN TOP NAV BAR -->
+  <header class="topbar">
+    <div class="nav-left">
+      <a class="wordmark" href="#control" aria-label="Roho, ir al control">
+        <svg class="wordmark-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="/logos/konnect.svg#shape"/></svg>
+        <span>Roho</span>
+      </a>
+      <button type="button" class="sidebar-toggle" id="btnSidebarToggle" title="Abrir o colapsar barra lateral ([)" aria-label="Alternar barra lateral">
+        <svg class="ph"><use id="sidebarToggleIcon" href="#ph-sidebar-simple"/></svg>
+      </button>
+      <span class="latency-pill" id="pingBadge"></span>
+    </div>
+
+    <nav class="product-nav" aria-label="Secciones de Roho">
+      <a href="#control" data-tv-route="control" aria-current="page">
+        <svg class="ph" aria-hidden="true"><use href="#ph-arrows-out-cardinal"/></svg>Control
+      </a>
+      <a href="#programaciones" data-tv-route="programaciones">
+        <svg class="ph" aria-hidden="true"><use href="#ph-calendar-blank"/></svg>Programaciones
+      </a>
+      <a href="#mi-tv" data-tv-route="mi-tv">
+        <svg class="ph" aria-hidden="true"><use href="#ph-television-simple"/></svg>Mi TV
+      </a>
+    </nav>
+
+    <div class="nav-right">
+      <button type="button" class="top-tool" id="btnMobile" title="Abrir control desde el celular" aria-label="Celular" aria-controls="popMobile" aria-expanded="false">
+        <svg class="ph" aria-hidden="true"><use href="#ph-device-mobile"/></svg>
+        <span>Celular</span>
+      </button>
+      <button type="button" class="top-tool more-tool" id="btnUtilities" title="Opciones" aria-label="Opciones" aria-controls="popUtilities" aria-expanded="false">
+        <svg class="ph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.65"/><circle cx="12" cy="12" r="1.65"/><circle cx="19" cy="12" r="1.65"/></svg>
+      </button>
+
+      <div class="popover nav-tools" id="popUtilities" role="group" aria-label="Herramientas del control">
+        <button type="button" class="nav-menu-action mobile-control-tool" data-open-tool="routines" aria-haspopup="dialog">Rutinas</button>
+        <button type="button" class="nav-menu-action mobile-control-tool" data-open-tool="keyboard" aria-haspopup="dialog">Teclado</button>
+        <button type="button" class="nav-menu-action mobile-control-tool" data-open-tool="timer" aria-haspopup="dialog">Temporizador</button>
+        <button type="button" class="nav-menu-action" id="btnToast" aria-controls="popToast" aria-expanded="false">
+          <svg class="ph" aria-hidden="true"><use href="#ph-chat-centered-text"/></svg>Aviso TV
+        </button>
+        <button type="button" class="nav-menu-action" id="captureFromMenu" aria-haspopup="dialog" hidden>
+          <svg class="ph" aria-hidden="true"><use href="#ph-monitor"/></svg>Capturar pantalla
+        </button>
+        <button type="button" class="nav-menu-action" id="btnShortcuts" aria-controls="popShortcuts" aria-expanded="false">
+          <svg class="ph" aria-hidden="true"><use href="#ph-keyboard"/></svg>Atajos de teclado
+        </button>
+        <button type="button" class="nav-menu-action" id="recordRoutine" disabled>
+          <span class="record-symbol" aria-hidden="true"></span><span>Grabar rutina</span>
+        </button>
+        <button type="button" class="nav-menu-action" id="settingsFromMenu" aria-haspopup="dialog">
+          <svg class="ph" aria-hidden="true"><use href="#ph-gear-six"/></svg>Configuración
+        </button>
+      </div>
+
+      <!-- Popover 1: Aviso en pantalla -->
+      <form class="popover" id="popToast" autocomplete="off">
+        <div class="pop-title">Aviso en pantalla</div>
+        <div class="pop-row">
+          <input
+            type="text"
+            class="pop-input"
+            id="toastInput"
+            placeholder="Escribe un mensaje para el TV..."
+            aria-label="Escribe un mensaje para el TV"
+            maxlength="200"
+          >
+          <button type="submit" class="pop-action">Mostrar</button>
+        </div>
+      </form>
+
+      <!-- Popover 2: Celular -->
+      <div class="popover" id="popMobile">
+        <div class="pop-title">Usar desde el celular</div>
+        <div class="pop-sub">Abre esta dirección en tu teléfono conectado a la misma red Wi-Fi:</div>
+        <div class="pop-row">
+          <div class="url-box" id="lanUrlText">Consultando…</div>
+          <button type="button" class="pop-action" id="btnCopyLan">Copiar</button>
+        </div>
+      </div>
+
+      <!-- Popover 3: Teclado -->
+      <div class="popover" id="popShortcuts" tabindex="-1">
+        <div class="pop-title">Atajos directos</div>
+        <div class="shortcut-list">
+          <div class="sc-item"><span>Navegar</span><span class="sc-kbd">↑ ↓ ← →</span></div>
+          <div class="sc-item"><span>Seleccionar</span><span class="sc-kbd">Enter</span></div>
+          <div class="sc-item"><span>Atrás</span><span class="sc-kbd">⌫</span></div>
+          <div class="sc-item"><span>Inicio TV</span><span class="sc-kbd">Esc</span></div>
+          <div class="sc-item"><span>Reproducir</span><span class="sc-kbd">Espacio</span></div>
+          <div class="sc-item"><span>Volumen</span><span class="sc-kbd">+ / −</span></div>
+          <div class="sc-item"><span>Silencio</span><span class="sc-kbd">M</span></div>
+          <div class="sc-item"><span>Buscar TV</span><span class="sc-kbd">/</span></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. WORKSPACE: COLLAPSIBLE SIDEBAR + MODULES (#1 [GAP] #2) OVER #000000 -->
+  <div class="body-layout">
+    <!-- 2A. COLLAPSIBLE SIDEBAR -->
+    <aside class="sidebar" id="sidebar" aria-label="Barra lateral">
+      <button type="button" class="rail-btn active" id="railPad" title="Rueda D-Pad">
+        <svg class="ph"><use id="railPadIcon" href="#ph-arrows-out-cardinal-fill"/></svg>
+        <span class="rail-label">Rueda D-Pad</span>
+      </button>
+      <button type="button" class="rail-btn" id="railCursor" title="Cursor mágico LG">
+        <svg class="ph"><use id="railCursorIcon" href="#ph-cursor-click"/></svg>
+        <span class="rail-label">Cursor mágico</span>
+      </button>
+
+      <div class="rail-sep"></div>
+
+      <button type="button" class="rail-btn" data-open-tool="routines" title="Rutinas" aria-haspopup="dialog" aria-controls="routinesDialog">
+        <svg class="ph" aria-hidden="true"><use href="#ph-play-fill"/></svg>
+        <span class="rail-label">Rutinas</span>
+      </button>
+      <button type="button" class="rail-btn" data-open-tool="keyboard" title="Teclado" aria-haspopup="dialog" aria-controls="keyboardDialog">
+        <svg class="ph" aria-hidden="true"><use href="#ph-keyboard"/></svg>
+        <span class="rail-label">Teclado</span>
+      </button>
+      <button type="button" class="rail-btn" id="railTimer" data-open-tool="timer" title="Temporizador" aria-haspopup="dialog" aria-controls="timerDialog">
+        <svg class="ph outline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/></svg>
+        <span class="rail-label">Temporizador</span><span class="rail-timer-badge" id="railTimerBadge" hidden></span>
+      </button>
+
+      <div class="rail-sep"></div>
+
+      <button type="button" class="rail-btn" data-app="appletv" data-label="Apple TV" title="Apple TV+">
+        <svg class="ph"><use href="#ph-apple-logo-fill"/></svg>
+        <span class="rail-label">Apple TV+</span>
+      </button>
+      <button type="button" class="rail-btn" data-app="browser" data-label="Web" title="Navegador Web TV">
+        <svg class="ph"><use href="#ph-globe-simple"/></svg>
+        <span class="rail-label">Navegador Web</span>
+      </button>
+      <button type="button" class="rail-btn" data-app="settings" data-label="Ajustes" title="Ajustes de webOS">
+        <svg class="ph"><use href="#ph-sliders-horizontal"/></svg>
+        <span class="rail-label">Ajustes TV</span>
+      </button>
+
+      <div class="rail-spacer"></div>
+
+      <button type="button" class="rail-btn" id="settingsFromRail" title="Configuración de Roho" aria-haspopup="dialog">
+        <svg class="ph" aria-hidden="true"><use href="#ph-gear-six"/></svg>
+        <span class="rail-label">Configuración</span>
+      </button>
+      <button type="button" class="rail-btn" id="railMobileBtn" title="Conectar celular">
+        <svg class="ph"><use href="#ph-qr-code"/></svg>
+        <span class="rail-label">Usar en celular</span>
+      </button>
+    </aside>
+
+    <!-- 2B. DIRECT #000000 CANVAS WITH #1 [GAP] #2 -->
+    <main class="open-canvas">
+      <div class="remote-workspace" id="remoteConsole">
+        <div class="paired-remote" aria-label="Consola de Control">
+        <div class="hw-module remote-body">
+          <div class="remote-toolbar">
+            <div class="command-tools">
+              <form class="direct-bar" id="directForm" autocomplete="off">
+                <svg class="ph"><use href="#ph-magnifying-glass"/></svg>
+                <input
+                  type="text"
+                  class="direct-input"
+                  id="directInput"
+                  placeholder="YouTube o comando TV..."
+                  aria-label="YouTube o comando TV"
+                >
+                <button type="button" class="direct-mic" id="btnMic" title="Dictar al TV" aria-label="Dictar al TV">
+                  <svg class="ph"><use href="#ph-microphone"/></svg>
+                </button>
+                <button type="submit" class="direct-send" title="Enviar al TV" aria-label="Enviar al TV">
+                  <svg class="ph"><use href="#ph-arrow-right"/></svg>
+                </button>
+              </form>
+              <button type="button" class="product-button row-action" id="togglePreview" aria-expanded="false" aria-controls="tvPreview" hidden>
+                <svg class="ph" aria-hidden="true"><use href="#ph-monitor"/></svg><span>Ver pantalla</span>
+              </button>
+            </div>
+            <div class="chassis-top">
+              <div class="state-capsule" title="Estado del televisor" data-asleep>
+                <svg class="sleep-face" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                  <path d="M2.5 10.5q3.5 4.5 7 0m5 0q3.5 4.5 7 0"/>
+                </svg>
+                <span class="audio-note" aria-hidden="true"></span>
+                <span class="led" id="statusLed"></span>
+                <span class="state-text" id="statusText">En reposo</span>
+                <span class="state-text" id="statusMessage" role="status" hidden></span>
+              </div>
+              <button type="button" class="hw-key hw-circle" id="btnScreen" title="Modo Audio (Apagar pantalla)" aria-label="Modo Audio">
+                <svg class="ph"><use id="screenIcon" href="#ph-moon"/></svg>
+              </button>
+              <button type="button" class="hw-key hw-circle" id="btnPower" title="Encender o apagar TV" aria-label="Encender o apagar">
+                <svg class="ph"><use href="#ph-power"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="remote-main">
+            <section class="remote-launcher" aria-label="Pantalla, aplicaciones y entradas">
+              <section class="tv-preview" id="tvPreview" aria-label="Pantalla del TV" tabindex="0" hidden>
+                <canvas id="previewCanvas" width="960" height="540" aria-label="Pantalla del televisor en directo" hidden></canvas>
+                <img id="previewFrame" alt="Pantalla del televisor" hidden>
+                <span id="previewCursorDot" aria-hidden="true" hidden></span>
+                <span id="previewTapRipple" aria-hidden="true" hidden></span>
+                <video id="sourceVideo" aria-label="Fuente del PC" autoplay muted playsinline hidden></video>
+                <p id="previewEmpty">Esperando la imagen del TV…</p>
+                <div class="preview-tools preview-top">
+                  <time id="previewAge" hidden></time>
+                  <button type="button" id="expandPreview" hidden>Ampliar</button>
+                  <button type="button" id="closePreview" aria-label="Cerrar pantalla" title="Cerrar pantalla">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="preview-tools preview-bottom">
+                  <span class="preview-live-track" aria-hidden="true"></span>
+                  <button type="button" id="pausePreview" aria-label="Congelar vista" title="Congelar vista" disabled>
+                    <svg class="ph" aria-hidden="true"><use href="#ph-pause-fill"/></svg>
+                  </button>
+                  <p id="previewStatus" role="status"></p>
+                  <button type="button" id="shareSource" hidden>Fuente del PC</button>
+                  <a id="downloadPreview" download hidden>Descargar</a>
+                </div>
+              </section>
+              <h2 class="launcher-heading">
+                <button id="toggleControlApps" type="button" aria-expanded="true" aria-controls="controlApps">
+                  Aplicaciones
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                    <path d="m3.5 7 6.5 6.5L16.5 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+              </h2>
+              <div class="apps-grid" id="controlApps">
+                <button type="button" class="hw-key app-tile" data-app="youtube" data-label="YouTube" title="YouTube" aria-label="YouTube">
+                  <img class="brand-svg logo-youtube" src="/logos/youtube.svg" alt="YouTube">
+                </button>
+                <button type="button" class="hw-key app-tile" data-app="netflix" data-label="Netflix" title="Netflix" aria-label="Netflix">
+                  <img class="brand-svg logo-netflix" src="/logos/netflix.svg" alt="Netflix">
+                </button>
+                <button type="button" class="hw-key app-tile" data-app="spotify" data-label="Spotify" title="Spotify" aria-label="Spotify">
+                  <img class="brand-svg logo-spotify" src="/logos/spotify.svg" alt="Spotify">
+                </button>
+                <button type="button" class="hw-key app-tile" data-app="disney" data-label="Disney+" title="Disney+" aria-label="Disney+">
+                  <img class="brand-svg logo-disney" src="/logos/disney.svg" alt="Disney+">
+                </button>
+                <button type="button" class="hw-key app-tile" data-app="max" data-label="Max" title="Max" aria-label="Max">
+                  <img class="brand-svg logo-max" src="/logos/max.svg" alt="Max">
+                </button>
+                <button type="button" class="hw-key app-tile" data-app="prime" data-label="Prime" title="Prime Video" aria-label="Prime Video">
+                  <img class="brand-svg logo-prime" src="/logos/prime.svg" alt="Prime Video">
+                </button>
+                <button type="button" class="hw-key app-tile add-tv-app" id="addTvApp" title="Añadir aplicaciones" aria-label="Añadir aplicaciones" aria-haspopup="dialog" aria-controls="tvAppsDialog">
+                  <svg class="ph" aria-hidden="true"><use href="#ph-plus"/></svg>
+                </button>
+              </div>
+              <h2 class="launcher-heading">
+                <button id="toggleControlInputs" type="button" aria-expanded="true" aria-controls="controlInputs">
+                  Entradas
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                    <path d="m3.5 7 6.5 6.5L16.5 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+              </h2>
+              <div class="control-inputs" id="controlInputs">
+                <button type="button" class="hw-key app-tile" data-app="livetv" data-label="TV" title="Canales en vivo">
+                  <svg class="ph"><use href="#ph-broadcast"/></svg>
+                  <span>TV</span>
+                </button>
+                <button type="button" class="hw-key app-tile" data-app="hdmi1" data-label="HDMI 1" title="Entrada HDMI 1">
+                  <svg class="ph"><use href="#ph-monitor"/></svg>
+                  <span>HDMI 1</span>
+                </button>
+                <button type="button" class="hw-key app-tile" data-app="hdmi2" data-label="HDMI 2" title="Entrada HDMI 2">
+                  <svg class="ph"><use href="#ph-monitor"/></svg>
+                  <span>HDMI 2</span>
+                </button>
+              </div>
+            </section>
+            <section class="remote-nav-pad" aria-label="Navegación">
+              <div class="pad-module" id="padModule" tabindex="-1">
+                <div class="seg-switch" id="segSwitch" role="tablist" aria-label="Modo de navegación">
+                  <div class="seg-thumb"></div>
+                  <button type="button" class="seg-opt active" id="segPad" role="tab" aria-selected="true">Pad</button>
+                  <button type="button" class="seg-opt" id="segCursor" role="tab" aria-selected="false">Cursor</button>
+                </div>
+
+                <div class="clickpad" role="group" aria-label="Rueda de navegación">
+                  <button type="button" class="dpad-sector dpad-up" data-btn="UP" data-repeat="1" aria-label="Arriba">
+                    <svg class="ph"><use href="#ph-caret-up"/></svg>
+                  </button>
+                  <button type="button" class="dpad-sector dpad-down" data-btn="DOWN" data-repeat="1" aria-label="Abajo">
+                    <svg class="ph"><use href="#ph-caret-down"/></svg>
+                  </button>
+                  <button type="button" class="dpad-sector dpad-left" data-btn="LEFT" data-repeat="1" aria-label="Izquierda">
+                    <svg class="ph"><use href="#ph-caret-left"/></svg>
+                  </button>
+                  <button type="button" class="dpad-sector dpad-right" data-btn="RIGHT" data-repeat="1" aria-label="Derecha">
+                    <svg class="ph"><use href="#ph-caret-right"/></svg>
+                  </button>
+                  <button type="button" class="dpad-center" data-btn="ENTER" aria-label="OK">OK</button>
+                </div>
+
+                <div class="trackpad" id="trackpad" aria-label="Superficie táctil Cursor LG" title="Mueve el mouse directo · Clic izq = OK · Clic der = Atrás · Doble clic = Fijar mouse">
+                  <svg class="ph" style="width:20px;height:20px;opacity:0.65"><use href="#ph-cursor-click"/></svg>
+                  <span id="trackpadLabel">Mueve · Clic · Rueda</span>
+                </div>
+              </div>
+              <div id="quickControls" class="quick-controls" role="group" aria-label="Reproducción, volumen y canales" hidden></div>
+              <div class="sys-row">
+                <button type="button" class="hw-key sys-btn" data-btn="BACK" aria-label="Atrás">
+                  <svg class="ph"><use href="#ph-arrow-u-up-left"/></svg>
+                  <span>Atrás</span>
+                </button>
+                <button type="button" class="hw-key sys-btn" data-btn="HOME" aria-label="Inicio">
+                  <svg class="ph"><use href="#ph-house"/></svg>
+                  <span>Inicio</span>
+                </button>
+                <button type="button" class="hw-key sys-btn" data-app="settings" aria-label="Menú">
+                  <svg class="ph"><use href="#ph-gear-six"/></svg>
+                  <span>Menú</span>
+                </button>
+              </div>
+              <div class="pad-pages" role="group" aria-label="Páginas del control">
+                <button type="button" id="showPadPage" aria-controls="padModule" aria-pressed="true" aria-label="Página 1: navegación" title="Navegación"></button>
+                <button type="button" id="showQuickPage" aria-controls="quickControls" aria-pressed="false" aria-label="Página 2: reproducción, volumen y canales" title="Reproducción, volumen y canales"></button>
+              </div>
+              <section class="control-routines" id="controlRoutines" hidden>
+                <h2 class="routines-heading"><button id="toggleControlRoutines" type="button" aria-expanded="true" aria-controls="controlShortcuts">Rutinas <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><path d="m3.5 7 6.5 6.5L16.5 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h2>
+                <ul class="control-shortcuts" id="controlShortcuts" aria-label="Rutinas en Control"></ul>
+              </section>
+              <p class="control-notice" id="controlNotice" role="status" hidden></p>
+            </section>
+          </div>
+          <div class="remote-playback">
+            <div class="deck-grid">
+              <div class="hw-rocker">
+                <button type="button" class="rocker-end" data-volstep="1" data-repeat="1" title="Subir volumen (+)" aria-label="Subir volumen">
+                  <svg class="ph"><use href="#ph-plus"/></svg>
+                </button>
+                <div class="rocker-groove">VOL</div>
+                <button type="button" class="rocker-end" data-volstep="-1" data-repeat="1" title="Bajar volumen (-)" aria-label="Bajar volumen">
+                  <svg class="ph"><use href="#ph-minus"/></svg>
+                </button>
+              </div>
+
+              <div class="transport-pad">
+                <button type="button" class="hw-key media-key" data-media="play" title="Reproducir (Espacio)" aria-label="Reproducir">
+                  <svg class="ph"><use href="#ph-play-fill"/></svg>
+                </button>
+                <button type="button" class="hw-key media-key" data-media="pause" title="Pausar" aria-label="Pausar">
+                  <svg class="ph"><use href="#ph-pause-fill"/></svg>
+                </button>
+                <button type="button" class="hw-key media-key" data-media="prev" title="Anterior" aria-label="Anterior">
+                  <svg class="ph"><use href="#ph-skip-back-fill"/></svg>
+                </button>
+                <button type="button" class="hw-key media-key" data-media="next" title="Siguiente" aria-label="Siguiente">
+                  <svg class="ph"><use href="#ph-skip-forward-fill"/></svg>
+                </button>
+              </div>
+
+              <div class="hw-rocker">
+                <button type="button" class="rocker-end" data-btn="CHANNELUP" data-repeat="1" title="Canal siguiente" aria-label="Canal siguiente">
+                  <svg class="ph"><use href="#ph-caret-up"/></svg>
+                </button>
+                <div class="rocker-groove">CH</div>
+                <button type="button" class="rocker-end" data-btn="CHANNELDOWN" data-repeat="1" title="Canal anterior" aria-label="Canal anterior">
+                  <svg class="ph"><use href="#ph-caret-down"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="vol-module">
+              <button type="button" class="hw-key mute-tile" id="btnMute" title="Silenciar (M)" aria-label="Silenciar">
+                <svg class="ph"><use id="volIcon" href="#ph-speaker-high"/></svg>
+              </button>
+              <div class="vol-track" id="volSlider" role="slider" aria-label="Volumen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20">
+                <span class="vol-caption">Volumen</span>
+                <div class="vol-rail" id="volRail">
+                  <div class="vol-fill" id="volFill"></div>
+                </div>
+                <span class="vol-value" id="volNum">20%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+
+      <section class="product-page" id="schedulesPage" hidden>
+        <div class="product-wrap">
+          <div id="scheduleOverview">
+            <header class="product-header">
+              <h1 id="schedulesTitle" tabindex="-1">Programaciones</h1>
+              <button type="button" class="product-button primary" id="newSchedule" disabled>
+                <svg class="ph" aria-hidden="true"><use href="#ph-plus"/></svg>Nueva programación
+              </button>
+            </header>
+            <p class="product-notice" id="scheduleNotice" role="status" hidden></p>
+            <div class="product-columns product-surface">
+              <section class="product-pane schedule-pane" aria-labelledby="mySchedulesTitle">
+                <div class="product-pane-heading">
+                  <h2 id="mySchedulesTitle">Mis programaciones</h2>
+                  <span id="scheduleCount"></span>
+                </div>
+                <div class="product-loading" id="scheduleLoading">Cargando programaciones…</div>
+                <div class="schedule-empty" id="scheduleEmpty" hidden>
+                  <svg class="ph" aria-hidden="true"><use href="#ph-play-fill"/></svg>
+                  <div class="schedule-example">
+                    <h3>Música al encender</h3>
+                    <p>Todos los días · 7:00 a. m.</p>
+                    <p>Encender TV <span aria-hidden="true">→</span> Reproducir en YouTube</p>
+                  </div>
+                  <button type="button" class="product-button quiet" id="useExample">Usar este ejemplo
+                    <svg class="ph" aria-hidden="true"><use href="#ph-arrow-right"/></svg>
+                  </button>
+                </div>
+                <ul id="scheduleList" class="schedule-list" aria-label="Programaciones guardadas"></ul>
+              </section>
+              <aside class="product-aside" aria-label="Ejecuciones">
+                <section class="product-pane next-pane" aria-labelledby="nextRunTitle">
+                  <h2 id="nextRunTitle">Próxima ejecución</h2>
+                  <p id="nextRunText">Sin programaciones activas</p>
+                  <small id="nextRunTime"></small>
+                </section>
+                <section class="product-pane history-pane" aria-labelledby="historyTitle">
+                  <div class="product-pane-heading">
+                    <h2 id="historyTitle">Historial</h2>
+                    <button type="button" class="product-link" id="historyToggle" aria-expanded="false" hidden>Ver más</button>
+                  </div>
+                  <p id="historyEmpty">Aún no hay ejecuciones.</p>
+                  <ul class="history-list" id="historyList"></ul>
+                </section>
+              </aside>
+            </div>
+            <p class="product-footnote">Deja este computador encendido y Roho en ejecución. Puedes cerrar la página.</p>
+          </div>
+
+          <div id="scheduleEditor" hidden>
+            <header class="product-header editor-header">
+              <button type="button" class="product-link back-link" id="leaveSchedule">
+                <svg class="ph" aria-hidden="true"><use href="#ph-arrow-u-up-left"/></svg>Programaciones
+              </button>
+              <h1 id="editorTitle" tabindex="-1">Nueva programación</h1>
+            </header>
+            <form id="scheduleForm" class="product-surface editor-surface">
+              <div class="product-columns editor-columns">
+                <section class="product-pane timing-pane" aria-labelledby="timingTitle">
+                  <h2 id="timingTitle">Cuándo</h2>
+                  <label class="product-field">
+                    Nombre de la programación
+                    <input id="scheduleName" type="text" placeholder="Ej. Música de la mañana" maxlength="64" required>
+                  </label>
+                  <div class="product-fields">
+                    <label class="product-field">
+                      Frecuencia
+                      <select id="scheduleRepeat">
+                        <option value="manual">Solo al tocar</option>
+                        <option value="daily">Todos los días</option>
+                        <option value="weekly">Días de la semana</option>
+                        <option value="once">Una vez</option>
+                      </select>
+                    </label>
+                    <label class="product-field" id="scheduleTimeField">
+                      Hora
+                      <input id="scheduleTime" type="time" required>
+                    </label>
+                  </div>
+                  <label class="product-field" id="scheduleDateField" hidden>
+                    Fecha
+                    <input id="scheduleDate" type="date">
+                  </label>
+                  <fieldset class="product-days" id="scheduleDayField" hidden>
+                    <legend>Días de la semana</legend>
+                    <div>
+                      <label><input type="checkbox" value="1" aria-label="Lunes"><span>Lun</span></label>
+                      <label><input type="checkbox" value="2" aria-label="Martes"><span>Mar</span></label>
+                      <label><input type="checkbox" value="3" aria-label="Miércoles"><span>Mié</span></label>
+                      <label><input type="checkbox" value="4" aria-label="Jueves"><span>Jue</span></label>
+                      <label><input type="checkbox" value="5" aria-label="Viernes"><span>Vie</span></label>
+                      <label><input type="checkbox" value="6" aria-label="Sábado"><span>Sáb</span></label>
+                      <label><input type="checkbox" value="0" aria-label="Domingo"><span>Dom</span></label>
+                    </div>
+                  </fieldset>
+                  <p class="product-muted" id="scheduleTimeZone"></p>
+                  <label class="product-check">
+                    <input type="checkbox" id="scheduleShortcut"> Mostrar acceso en Control
+                  </label>
+                  <div id="scheduleRoutineFields" hidden>
+                    <label class="product-field">Aplicación<select id="scheduleRoutineApp"></select></label>
+                    <fieldset class="routine-icons"><legend>Icono</legend><div id="scheduleRoutineIcons"></div></fieldset>
+                  </div>
+                  <label class="product-check" id="scheduleCaptureField" hidden>
+                    <input type="checkbox" id="scheduleCaptureOnError"> Guardar captura si un paso falla
+                  </label>
+                  <p class="product-muted" id="editorDeviceNote"></p>
+                </section>
+
+                <section class="product-pane steps-pane" aria-labelledby="stepsTitle">
+                  <h2 id="stepsTitle">Qué hace el TV</h2>
+                  <p class="product-muted">El TV hace los pasos de arriba hacia abajo.</p>
+                  <ol class="product-steps" id="scheduleSteps"></ol>
+                  <div class="add-step">
+                    <select id="newStepType" aria-label="Acción del nuevo paso">
+                      <option value="youtube">Reproducir en YouTube</option>
+                      <option value="power_on">Encender TV</option>
+                      <option value="app">Abrir una aplicación</option>
+                      <option value="wait_app">Esperar a una aplicación</option>
+                      <option value="remote_keys" id="remoteKeysOption">Botones del control</option>
+                      <option value="media">Controlar reproducción</option>
+                      <option value="volume">Ajustar volumen</option>
+                      <option value="bluetooth_device">Conectar audífonos Bluetooth</option>
+                      <option value="mute">Configurar silencio</option>
+                      <option value="screen">Cambiar modo de pantalla</option>
+                      <option value="notice">Mostrar aviso en TV</option>
+                      <option value="wait">Esperar</option>
+                      <option value="power_off">Apagar TV</option>
+                    </select>
+                    <button type="button" class="product-button quiet" id="addScheduleStep">
+                      <svg class="ph" aria-hidden="true"><use href="#ph-plus"/></svg>Agregar paso
+                    </button>
+                  </div>
+                </section>
+              </div>
+              <p class="product-notice" id="editorNotice" role="status" hidden></p>
+              <footer class="editor-actions">
+                <button type="button" class="product-button danger" id="deleteSchedule" hidden>Eliminar</button>
+                <div>
+                  <button type="button" class="product-button quiet" id="cancelSchedule">Cancelar</button>
+                  <button type="submit" class="product-button primary" id="saveSchedule">Guardar programación</button>
+                </div>
+              </footer>
+            </form>
+          </div>
+        </div>
+        <dialog id="removeScheduleDialog" class="product-dialog" aria-labelledby="removeScheduleTitle">
+          <form method="dialog">
+            <h2 id="removeScheduleTitle">¿Eliminar programación?</h2>
+            <p id="removeScheduleText"></p>
+            <div class="product-actions">
+              <button class="product-button quiet" value="cancel" autofocus>Cancelar</button>
+              <button class="product-button danger" value="remove">Eliminar programación</button>
+            </div>
+          </form>
+        </dialog>
+      </section>
+
+      <section class="product-page" id="devicePage" hidden>
+        <div class="product-wrap">
+          <header class="product-header">
+            <h1 id="deviceTitle" tabindex="-1">Mi TV</h1>
+            <button type="button" class="product-button primary" id="changeDevice"><svg class="ph" aria-hidden="true"><use href="#ph-plus"/></svg>Añadir dispositivo</button>
+          </header>
+          <p class="device-intro">Elige qué controlar desde esta pestaña. Los demás controles siguen en su propio dispositivo.</p>
+          <ul class="device-library" id="deviceLibrary" aria-label="Dispositivos guardados"></ul>
+          <div class="product-columns product-surface">
+            <section class="product-pane device-pane" aria-labelledby="deviceCardTitle">
+              <div class="product-pane-heading">
+                <h2 id="deviceCardTitle">Este control</h2>
+                <span class="device-badge" id="deviceBadge" hidden></span>
+              </div>
+              <p class="product-muted device-subtitle" id="deviceSubtitle" hidden>Añade un televisor LG, Google TV o un equipo con Android TV.</p>
+              <div class="product-loading" id="deviceLoading">Consultando conexión…</div>
+              <div class="device-current" id="deviceCurrent" hidden>
+                <svg class="ph" aria-hidden="true"><use href="#ph-television-simple"/></svg>
+                <div class="device-ident">
+                  <h3 id="deviceName"></h3>
+                  <p id="deviceConnection" aria-live="polite"></p>
+                </div>
+              </div>
+              <div class="product-actions" id="deviceActions" hidden>
+                <a href="#control" class="product-button primary">Abrir control</a>
+                <button type="button" class="product-button quiet" id="checkDevice">Comprobar funciones</button>
+                <button type="button" class="product-button row-action" id="captureFromTv" aria-haspopup="dialog" hidden>
+                  <svg class="ph" aria-hidden="true"><use href="#ph-monitor"/></svg>Capturar pantalla
+                </button>
+              </div>
+              <ul class="device-checks" id="deviceChecks" aria-label="Funciones del dispositivo"></ul>
+              <form id="renameDeviceForm" class="device-rename" hidden>
+                <label class="product-field">Nombre en Roho<input id="renameDeviceName" maxlength="48" required autocomplete="off"></label>
+                <button type="submit" class="product-button quiet">Guardar nombre</button>
+              </form>
+              <div id="deviceSetup" class="device-setup" hidden>
+                <p class="product-muted">Enciéndelo y conéctalo a tu red, por Ethernet o Wi-Fi. El computador debe poder comunicarse con él.</p>
+                <div class="product-actions">
+                  <button type="button" class="product-button primary" id="discoverDevice">
+                    <svg class="ph" aria-hidden="true"><use href="#ph-magnifying-glass"/></svg>Buscar dispositivos
+                  </button>
+                  <button type="button" class="product-button quiet" id="closeDeviceSetup" hidden>Cancelar</button>
+                </div>
+                <ul class="device-results" id="discoveredDevices" aria-label="Televisores encontrados"></ul>
+                <details class="product-details" id="manualDevice">
+                  <summary>Conectar con la dirección IP</summary>
+                  <p>En el televisor o decodificador, abre Ajustes → Red y busca su dirección IP. Roho identificará el sistema.</p>
+                  <form id="pairDeviceForm">
+                    <div class="product-fields">
+                      <label class="product-field">
+                        Dirección IP del dispositivo
+                        <input id="manualDeviceIp" type="text" inputmode="decimal" placeholder="192.168.0.12" maxlength="30" autocomplete="off" required>
+                      </label>
+                      <label class="product-field">Sistema<select id="manualDeviceProvider"><option value="auto">Detectar automáticamente</option><option value="lg">LG webOS</option><option value="android">Google TV / Android TV</option></select></label>
+                      <label class="product-field">
+                        Nombre (opcional)
+                        <input id="manualDeviceName" type="text" placeholder="Ej. TV de la sala" maxlength="48">
+                      </label>
+                    </div>
+                    <button type="submit" class="product-button quiet" id="pairManualDevice">Conectar</button>
+                  </form>
+                </details>
+                <form id="pairCodeForm" class="pair-code-form" hidden autocomplete="off">
+                  <label class="product-field">Código que aparece en el TV<input id="pairCode" type="text" maxlength="6" pattern="[a-fA-F0-9]{6}" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="A1B2C3" required></label>
+                  <button type="submit" class="product-button primary" id="submitPairCode">Vincular</button>
+                  <p id="pairCodeNotice" class="product-notice" role="status" hidden></p>
+                </form>
+                <div class="product-notice" id="pairNotice" hidden>
+                  <p id="pairMessage" role="status"></p>
+                  <button type="button" class="product-link" id="cancelPairing" hidden>Cancelar vinculación</button>
+                </div>
+              </div>
+              <p class="product-notice" id="deviceNotice" role="status" hidden></p>
+            </section>
+
+            <aside class="product-aside" aria-label="Ayuda para vincular">
+              <section class="product-pane device-guide" id="pairingGuide" aria-labelledby="pairingGuideTitle">
+                <h2 id="pairingGuideTitle">Antes de buscar</h2>
+                <ol>
+                  <li>Prende el televisor o decodificador con su control.</li>
+                  <li>Conecta el TV y este computador a la misma red.</li>
+                  <li>En LG, elige <strong>Permitir</strong>. En Google TV o Android TV, escribe aquí el código de la pantalla.</li>
+                </ol>
+                <p>Los equipos de Claro que usan Android TV siguen ese mismo proceso. Los decodificadores con sistema cerrado no ofrecen este control por red.</p>
+              </section>
+              <section class="product-pane device-guide" id="wakeGuide" aria-labelledby="wakeGuideTitle" hidden>
+                <h2 id="wakeGuideTitle">Encendido remoto</h2>
+                <p id="wakeGuideHelp">En el LG, activa Encender mediante Wi-Fi en los ajustes de conexión. Deja el TV enchufado.</p>
+                <p id="wakeGuideStatus"></p>
+                <details class="product-details" id="macDetails">
+                  <summary>Configurar dirección MAC</summary>
+                  <p>Encuéntrala en los detalles de conexión del TV.</p>
+                  <form id="deviceMacForm">
+                    <label class="product-field">
+                      Dirección MAC del TV
+                      <input id="deviceMac" type="text" placeholder="00:11:22:AA:BB:CC" maxlength="17" spellcheck="false" required>
+                    </label>
+                    <button type="submit" class="product-button quiet" id="saveDeviceMac">Guardar dirección</button>
+                    <p class="product-muted" id="macNotice" role="status"></p>
+                  </form>
+                </details>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog class="product-dialog control-tool-dialog" id="routinesDialog" aria-labelledby="routinesTitle">
+  <header class="capture-heading"><h2 id="routinesTitle">Rutinas</h2><form method="dialog"><button class="product-button row-action" aria-label="Cerrar rutinas">Cerrar</button></form></header>
+  <p>Todo lo que haces seguido, con un toque.</p>
+  <p id="routinesNotice" class="product-notice" role="status" hidden></p>
+  <ul id="routineList" class="routine-list" aria-label="Rutinas guardadas"></ul>
+  <p id="routinesEmpty" hidden>Aún no tienes rutinas para este TV. Graba los pasos con el control y guárdalos para repetirlos.</p>
+  <footer class="product-actions"><button type="button" class="product-button quiet" id="manageRoutines">Administrar</button><button type="button" class="product-button primary" id="recordFromRoutines">Grabar rutina</button></footer>
+</dialog>
+<dialog class="product-dialog control-tool-dialog" id="keyboardDialog" aria-labelledby="keyboardTitle">
+  <header class="capture-heading"><h2 id="keyboardTitle">Teclado</h2><form method="dialog"><button class="product-button row-action" aria-label="Cerrar teclado">Cerrar</button></form></header>
+  <p id="keyboardStatus" role="status">Abre el buscador o un campo de texto en el TV.</p>
+  <form id="tvKeyboardForm" autocomplete="off">
+    <label class="product-field">Texto para el televisor<input id="tvKeyboardText" type="text" maxlength="500" placeholder="Escribe aquí…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="keyboardStatus"></label>
+    <p id="keyboardNotice" class="product-notice" role="status" hidden></p>
+    <div class="keyboard-actions"><button type="button" class="product-button quiet" id="keyboardDelete" title="Borrar un carácter en el TV">Borrar en TV</button><button type="button" class="product-button quiet" id="keyboardEnter">Aceptar en TV</button><button type="submit" class="product-button primary" id="keyboardSend">Enviar texto</button></div>
+  </form>
+</dialog>
+<dialog class="product-dialog control-tool-dialog" id="timerDialog" aria-labelledby="timerTitle">
+  <header class="capture-heading"><h2 id="timerTitle">Temporizador</h2><form method="dialog"><button class="product-button row-action" aria-label="Cerrar temporizador">Cerrar</button></form></header>
+  <p id="timerSummary">¿En cuánto tiempo apagamos el TV?</p>
+  <div class="timer-countdown" id="timerCountdown" hidden></div>
+  <div class="timer-presets" role="group" aria-label="Apagar el televisor en">
+    <button type="button" class="product-button quiet" data-sleep-minutes="15" aria-label="Apagar en 15 minutos">15 <small>min</small></button>
+    <button type="button" class="product-button quiet" data-sleep-minutes="30" aria-label="Apagar en 30 minutos">30 <small>min</small></button>
+    <button type="button" class="product-button quiet" data-sleep-minutes="60" aria-label="Apagar en 60 minutos">60 <small>min</small></button>
+  </div>
+  <p id="timerNotice" class="product-notice" role="status" hidden></p>
+  <p class="timer-help">Puedes cerrar esta página. El computador que ejecuta Roho debe permanecer encendido y conectado.</p>
+  <button type="button" class="product-button quiet" id="cancelSleepTimer" hidden>Cancelar temporizador</button>
+</dialog>
+
+<dialog class="product-dialog capture-dialog" id="captureDialog" aria-labelledby="captureTitle">
+  <header class="capture-heading">
+    <h2 id="captureTitle">Captura del TV</h2>
+    <button type="button" class="product-button row-action" id="closeCapture">Cerrar</button>
+  </header>
+  <p id="captureNotice" class="capture-message" role="status" hidden></p>
+  <figure class="capture-preview" id="capturePreview" hidden>
+    <img id="capturedFrame" alt="Captura de la pantalla del televisor">
+  </figure>
+  <footer class="product-actions capture-actions">
+    <button type="button" class="product-button quiet" id="takeCapture">Tomar captura</button>
+    <a class="product-button primary" id="downloadCapture" download hidden>Descargar imagen</a>
+  </footer>
+</dialog>
+
+<dialog id="routineDestination" class="product-dialog settings-dialog" aria-labelledby="routineDestinationTitle">
+  <form id="directRoutineForm">
+    <header class="routine-heading"><h2 id="routineDestinationTitle">Guardar rutina</h2><button type="button" id="laterRecorded" aria-label="Cerrar" title="Cerrar">×</button></header>
+    <label class="routine-field">Nombre<input id="directRoutineName" maxlength="64" required autocomplete="off"></label>
+    <label class="routine-field">Aplicación<select id="directRoutineApp"></select></label>
+    <fieldset class="routine-icons"><legend>Icono</legend><div id="directRoutineIcons"></div></fieldset>
+    <p id="recordingEndReason" role="status" hidden></p>
+    <div class="routine-field">Vista previa<div class="routine-test-row"><div id="directRoutinePreview" class="routine-sample"></div>
+      <button type="button" class="product-button quiet" id="testRecording"><svg class="ph" aria-hidden="true"><use href="#ph-play-fill"/></svg>Probar en TV</button>
+    </div><span id="recordingTestStatus" role="status" hidden></span></div>
+    <div class="record-actions">
+      <button type="button" id="retryRecording"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Reintentar</button>
+      <button type="button" id="discardRecording"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg>Descartar</button>
+    </div>
+    <p id="directRoutineNotice" role="status" hidden></p>
+    <footer class="routine-footer"><button type="button" class="product-button row-action" id="editRecorded">Editar o programar</button><button type="submit" class="product-button primary">Guardar rutina</button></footer>
+  </form>
+</dialog>
+<div id="appTileMenu" popover="auto" role="group" aria-label="Opciones de la aplicación">
+  <button type="button" id="openTileApp">Abrir aplicación</button>
+  <button type="button" id="removeTileApp">Quitar del control</button>
+</div>
+<dialog class="product-dialog tv-apps-dialog" id="tvAppsDialog" aria-labelledby="tvAppsTitle">
+  <header class="capture-heading"><h2 id="tvAppsTitle">Aplicaciones de tu TV</h2>
+    <form method="dialog"><button class="product-button row-action" aria-label="Cerrar aplicaciones">Cerrar</button></form>
+  </header>
+  <input id="tvAppSearch" type="search" class="tv-app-search" placeholder="Buscar una aplicación" aria-label="Buscar una aplicación">
+  <p id="tvAppStatus" role="status"></p>
+  <ul id="tvAppList" aria-label="Aplicaciones instaladas"></ul>
+  <button type="button" class="product-button row-action" id="retryTvApps" hidden>Volver a consultar</button>
+</dialog>
+<dialog class="product-dialog settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
+  <header class="capture-heading">
+    <h2 id="settingsTitle">Configuración</h2>
+    <form method="dialog">
+      <button type="submit" class="product-button row-action" id="closeSettings">Cerrar</button>
+    </form>
+  </header>
+  <label class="settings-row">
+    <span>
+      <strong>Sonidos del control</strong>
+      <small id="controlSoundsHelp">Un toque suave al pulsar botones en Roho.</small>
+    </span>
+    <input type="checkbox" role="switch" id="controlSounds" aria-label="Sonidos del control" aria-describedby="controlSoundsHelp" checked>
+  </label>
+  <div class="settings-block">
+    <div class="settings-block-head">
+      <span>
+        <strong>Precisión táctil en pantalla</strong>
+        <small id="pointerScaleHelp">Ajusta si el toque en la vista en vivo queda corto o se pasa.</small>
+      </span>
+      <output id="pointerScaleValue" for="pointerScaleRange">1.00×</output>
+    </div>
+    <input type="range" id="pointerScaleRange" class="settings-range" min="0.60" max="2.00" step="0.02" value="1.00" aria-label="Precisión táctil en pantalla" aria-describedby="pointerScaleHelp">
+    <div class="settings-presets" role="group" aria-label="Ajustes rápidos de precisión">
+      <button type="button" class="preset-chip" data-pointer-scale="0.85">0.85×</button>
+      <button type="button" class="preset-chip" data-pointer-scale="1.00">1.00× Estándar</button>
+      <button type="button" class="preset-chip" data-pointer-scale="1.25">1.25×</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+window.rohoDeviceUrl = route => {
+  const url = new URL(route, location.href);
+  const selected = new URL(location.href).searchParams.get('device');
+  if (selected) url.searchParams.set('device', selected);
+  return url.href;
+};
+(() => {
+  const sidebar = document.getElementById('sidebar');
+  const btnSidebarToggle = document.getElementById('btnSidebarToggle');
+  const sidebarToggleIcon = document.getElementById('sidebarToggleIcon');
+
+
+  const statusLed = document.getElementById('statusLed');
+  const statusText = document.getElementById('statusText');
+  const pingBadge = document.getElementById('pingBadge');
+  const lanUrlText = document.getElementById('lanUrlText');
+
+  const btnPower = document.getElementById('btnPower');
+  const btnScreen = document.getElementById('btnScreen');
+  const screenIcon = document.getElementById('screenIcon');
+
+  const padModule = document.getElementById('padModule');
+  const segSwitch = document.getElementById('segSwitch');
+  const segPad = document.getElementById('segPad');
+  const segCursor = document.getElementById('segCursor');
+  const railPad = document.getElementById('railPad');
+  const railCursor = document.getElementById('railCursor');
+  const railPadIcon = document.getElementById('railPadIcon');
+  const railCursorIcon = document.getElementById('railCursorIcon');
+  const trackpad = document.getElementById('trackpad');
+
+  const btnMute = document.getElementById('btnMute');
+  const volIcon = document.getElementById('volIcon');
+  const volSlider = document.getElementById('volSlider');
+  const volRail = document.getElementById('volRail');
+  const volFill = document.getElementById('volFill');
+  const volNum = document.getElementById('volNum');
+
+  const directForm = document.getElementById('directForm');
+  const directInput = document.getElementById('directInput');
+  const btnMic = document.getElementById('btnMic');
+
+  const btnToast = document.getElementById('btnToast');
+  const btnMobile = document.getElementById('btnMobile');
+  const btnUtilities = document.getElementById('btnUtilities');
+  const popUtilities = document.getElementById('popUtilities');
+  const railMobileBtn = document.getElementById('railMobileBtn');
+  const btnShortcuts = document.getElementById('btnShortcuts');
+  const popToast = document.getElementById('popToast');
+  const popMobile = document.getElementById('popMobile');
+  const popShortcuts = document.getElementById('popShortcuts');
+  const toastInput = document.getElementById('toastInput');
+  const btnCopyLan = document.getElementById('btnCopyLan');
+
+  const appMatches = Array.from(document.querySelectorAll('[data-app][data-label]'));
+  const statusWordmarks = new Map([...document.querySelectorAll('#controlApps button[data-label]')].map(tile =>
+    [tile.dataset.label, tile.querySelector('img').getAttribute('src')]));
+  const statusMessage = document.getElementById('statusMessage');
+  let statusMessageTimer;
+
+  function showStatusMessage(label) {
+    statusMessage.textContent = label;
+    statusMessage.hidden = false;
+    clearTimeout(statusMessageTimer);
+    statusMessageTimer = setTimeout(() => { statusMessage.hidden = true; }, 1800);
+  }
+
+  function renderStatus(label, appId, deviceId) {
+    statusMessage.hidden = true;
+    if (!appId || !deviceId || label === 'Inicio' || label === 'TV' || /^HDMI\s?\d+$/i.test(label)) {
+      delete statusText.dataset.artwork;
+      statusText.textContent = label;
+      return;
+    }
+    const wordmark = appId === 'com.apple.appletv' ? '/logos/appletv.svg' : statusWordmarks.get(label);
+    const name = appId === 'com.apple.appletv' ? 'Apple TV' : label === 'Max' ? 'HBO Max' : label === 'Prime' ? 'Prime Video' : label;
+    const artwork = wordmark || window.rohoDeviceUrl('/api/device/app-icons/' + encodeURIComponent(deviceId) + '/' + encodeURIComponent(appId));
+    if (statusText.dataset.artwork === artwork && statusText.lastElementChild?.textContent === name) return;
+    const image = document.createElement('img');
+    const caption = document.createElement('span');
+    caption.className = 'status-name';
+    caption.textContent = name;
+    caption.hidden = Boolean(wordmark);
+    image.alt = wordmark ? name : '';
+    if (wordmark) image.className = 'status-wordmark';
+    image.onerror = () => { image.remove(); caption.hidden = false; };
+    image.src = artwork;
+    statusText.dataset.artwork = artwork;
+    statusText.replaceChildren(image, caption);
+  }
+  const extraTiles = new Map();
+  function wrapAppTile(tile) {
+    const card = document.createElement('div');
+    card.className = 'app-card';
+    tile.before(card);
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'app-options';
+    trigger.setAttribute('aria-label', 'Opciones de ' + tile.title);
+    trigger.setAttribute('aria-controls', 'appTileMenu');
+    trigger.setAttribute('aria-expanded', 'false');
+    card.append(tile, trigger);
+    return card;
+  }
+  const defaultCards = Array.from(document.querySelectorAll('#controlApps [data-app]'), wrapAppTile);
+
+  function syncPinnedTiles(pinned) {
+    const add = document.getElementById('addTvApp');
+    for (const [key, tile] of extraTiles) {
+      if (pinned.some(app => app.key === key)) continue;
+      tile.parentElement.remove();
+      extraTiles.delete(key);
+    }
+    for (const app of pinned) {
+      let tile = extraTiles.get(app.key);
+      if (!tile) {
+        tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'hw-key app-tile added-tv-app';
+        tile.dataset.app = app.key;
+        tile.title = app.label;
+        bindInstantButton(tile, () => send({ t: 'app', id: app.key }), false);
+        extraTiles.set(app.key, tile);
+        add.before(tile);
+        wrapAppTile(tile);
+      }
+      tile.dataset.tvId = app.id;
+      tile.title = app.label;
+      tile.setAttribute('aria-label', app.label);
+      tile.nextElementSibling.setAttribute('aria-label', 'Opciones de ' + app.label);
+      const artwork = app.key === 'appletv' ? '/logos/appletv.svg' : app.icon || '';
+      if (tile.dataset.artwork !== artwork || tile.dataset.label !== app.label) {
+        tile.dataset.artwork = artwork;
+        tile.dataset.label = app.label;
+        if (artwork) {
+          const image = document.createElement('img');
+          image.alt = '';
+          image.className = app.key === 'appletv' ? 'brand-svg logo-appletv' : 'tv-tile-icon';
+          image.onerror = () => { tile.textContent = app.label; };
+          image.src = artwork;
+          tile.replaceChildren(image);
+        } else tile.textContent = app.label;
+      }
+    }
+  }
+
+  let ws = null;
+  let draggingVol = false;
+  let pingTimer = null;
+  let currentVol = 20;
+  let currentMuted = false;
+  let localVolLockUntil = 0;
+
+  // Sidebar Open / Collapse
+  function setSidebarExpanded(expanded) {
+    sidebar.classList.toggle('expanded', expanded);
+    sidebarToggleIcon.setAttribute('href', expanded ? '#ph-sidebar-simple-fill' : '#ph-sidebar-simple');
+    try { localStorage.setItem('tv_sidebar_open', expanded ? '1' : '0'); } catch {}
+  }
+
+  try {
+    if (localStorage.getItem('tv_sidebar_open') === '1') setSidebarExpanded(true);
+  } catch {}
+
+  btnSidebarToggle.addEventListener('click', () => {
+    setSidebarExpanded(!sidebar.classList.contains('expanded'));
+  });
+
+  function haptic(ms = 8) {
+    if (document.hidden || !navigator.vibrate) return;
+    try { navigator.vibrate(ms); } catch {}
+  }
+
+  function send(payload) {
+    window.__lastRemoteInputAt = performance.now();
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(typeof payload === 'string' ? payload : JSON.stringify(payload));
+      window.recordControllerAction?.(payload);
+      return;
+    }
+    if (typeof payload === 'object') {
+      fetch(window.rohoDeviceUrl('/api/action'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    }
+  }
+
+  const tvPreviewEl = document.getElementById('tvPreview');
+  const previewImage = document.getElementById('previewFrame');
+  const previewCanvas = document.getElementById('previewCanvas');
+  const previewCursorDot = document.getElementById('previewCursorDot');
+  const previewTapRipple = document.getElementById('previewTapRipple');
+  const previewCalBar = document.getElementById('previewCalBar');
+  const calibratePreviewBtn = document.getElementById('calibratePreview');
+  const calScaleLabel = document.getElementById('calScaleLabel');
+  const pointerScaleRange = document.getElementById('pointerScaleRange');
+  const pointerScaleValue = document.getElementById('pointerScaleValue');
+  const pointerPresetBtns = Array.from(document.querySelectorAll('[data-pointer-scale]'));
+  previewImage.draggable = false;
+
+  let currentPointerScale = 1.0;
+  let lastHoverSentAt = 0;
+  let lastHoverNxi = -1;
+  let lastHoverNyi = -1;
+  let hoverAnchored = false;
+  let pendingMove = 0;
+  let pendingMovePoint = null;
+  let pressedPoint = null;
+  let rippleTimer = null;
+  const activePreviewTouches = new Map();
+  let multiTouchGesture = null;
+
+  function syncPointerScaleUI(scale) {
+    const val = Math.round(Math.max(0.6, Math.min(2.0, Number(scale) || 1.0)) * 100) / 100;
+    currentPointerScale = val;
+    const text = val.toFixed(2) + '×';
+    if (pointerScaleRange && document.activeElement !== pointerScaleRange) {
+      pointerScaleRange.value = val.toFixed(2);
+    }
+    if (pointerScaleValue) pointerScaleValue.textContent = text;
+    if (calScaleLabel) calScaleLabel.textContent = 'Escala ' + text;
+    for (const btn of pointerPresetBtns) {
+      const target = Number(btn.dataset.pointerScale);
+      btn.classList.toggle('active', Math.abs(target - val) < 0.015);
+    }
+  }
+
+  let scaleSaveTimer = null;
+  function applyPointerScale(nextScale, immediate = true) {
+    const val = Math.round(Math.max(0.6, Math.min(2.0, Number(nextScale) || 1.0)) * 100) / 100;
+    syncPointerScaleUI(val);
+    hoverAnchored = false;
+    const commit = () => send({ t: 'pointerScale', scale: val });
+    clearTimeout(scaleSaveTimer);
+    if (immediate) commit();
+    else scaleSaveTimer = setTimeout(commit, 90);
+  }
+
+  pointerScaleRange?.addEventListener('input', () => applyPointerScale(pointerScaleRange.value, false));
+  pointerScaleRange?.addEventListener('change', () => applyPointerScale(pointerScaleRange.value, true));
+  for (const btn of pointerPresetBtns) {
+    btn.addEventListener('click', () => {
+      haptic(8);
+      applyPointerScale(btn.dataset.pointerScale, true);
+    });
+  }
+  calibratePreviewBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!previewCalBar) return;
+    previewCalBar.hidden = !previewCalBar.hidden;
+    calibratePreviewBtn.classList.toggle('active', !previewCalBar.hidden);
+  });
+  document.getElementById('calMinus')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    haptic(6);
+    applyPointerScale(currentPointerScale - 0.04, true);
+  });
+  document.getElementById('calPlus')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    haptic(6);
+    applyPointerScale(currentPointerScale + 0.04, true);
+  });
+  document.getElementById('calReset')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    haptic(8);
+    applyPointerScale(1.0, true);
+  });
+  document.getElementById('calDone')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (previewCalBar) previewCalBar.hidden = true;
+    calibratePreviewBtn?.classList.remove('active');
+  });
+
+  function showTapRipple(cssX, cssY, kind = 'tap') {
+    if (!previewTapRipple) return;
+    clearTimeout(rippleTimer);
+    previewTapRipple.hidden = false;
+    previewTapRipple.dataset.kind = kind;
+    previewTapRipple.style.transform = `translate3d(${cssX}px, ${cssY}px, 0)`;
+    previewTapRipple.classList.remove('animate');
+    void previewTapRipple.offsetWidth;
+    previewTapRipple.classList.add('animate');
+    if (previewCursorDot && !previewCursorDot.hidden) {
+      previewCursorDot.classList.add('clicking');
+      setTimeout(() => previewCursorDot.classList.remove('clicking'), 140);
+    }
+    rippleTimer = setTimeout(() => {
+      previewTapRipple.hidden = true;
+      previewTapRipple.classList.remove('animate');
+    }, 340);
+  }
+
+  function activePreviewSurface() {
+    if (previewCanvas && !previewCanvas.hidden && previewCanvas.width > 0) {
+      return { el: previewCanvas, w: previewCanvas.width, h: previewCanvas.height };
+    }
+    if (!previewImage.hidden && previewImage.naturalWidth > 0) {
+      return { el: previewImage, w: previewImage.naturalWidth, h: previewImage.naturalHeight };
+    }
+    return null;
+  }
+
+  function previewPoint(event) {
+    const surf = activePreviewSurface();
+    if (tvPreviewEl.hasAttribute('data-paused') ||
+        !surf || ws?.readyState !== WebSocket.OPEN) return null;
+    const rect = surf.el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const scale = Math.min(rect.width / surf.w, rect.height / surf.h);
+    const width = surf.w * scale;
+    const height = surf.h * scale;
+    const offsetX = (rect.width - width) / 2;
+    const offsetY = (rect.height - height) / 2;
+    const relX = event.clientX - rect.left - offsetX;
+    const relY = event.clientY - rect.top - offsetY;
+    const edgeSlop = 6;
+    if (relX < -edgeSlop || relX > width + edgeSlop || relY < -edgeSlop || relY > height + edgeSlop) return null;
+    const clampedX = Math.max(0, Math.min(width, relX));
+    const clampedY = Math.max(0, Math.min(height, relY));
+    const nx = clampedX / width;
+    const ny = clampedY / height;
+    return {
+      nx,
+      ny,
+      nxi: Math.round(nx * 10000),
+      nyi: Math.round(ny * 10000),
+      x: Math.round(nx * 1919),
+      y: Math.round(ny * 1079),
+      cssX: offsetX + clampedX,
+      cssY: offsetY + clampedY
+    };
+  }
+  // Small visual samples from the LG Home launcher, in screenshot pixel coordinates.
+  const homeTileSamples = {"netflix": "/Pf2+/T0+vDx+vHw+fLx/Pn4+/b2/Pb25pme5ZSY56ir4pSY5Jme8sXH6ayv6a+z3X2B4Hh+57K15Kqt566w56ir5pyg6Kao893f9d3e9ujp+PDw+vLz9OXk9uPk9eHi", "prime": "DHv6cLLsc7HkZazpca/qfLjxcbHtEn37CHn7PJXzRZjtTp3uTZ3uN5HxMo/zCXj8Bnj9S57ydrPriL7rkMHrgrvpaq/sDnz6BXj+IYb2Joj0LIz2K4r2M47xQpfvCXj7", "spotify": "GBUUFykaFyEXFxQRGBQUGBQVFxQUFxQVGTAgIX1AIGw3GzwkGzEfGzkiH0EmGSEYGjQfII9HIHc7H0gqH04rH0gpHkorGiocFxYUGC4dFyQYGBQTFhUSGBQTFhYUFxYS", "disney": "BEVTCEZUHFVkFVFdDklWJV5qKmJuCkdVIlxoM2dxJ11qI1xoB0VUBkVSIlhlH1hlHFVhZo2UaY6VbZSbVICKVYCJRHR9S3mEFE9bWIWMR3eASXeBS3mBbZGZRHF7LWJt", "appletv": "AgIDHR0dVVVYJicnSkpKFhYWCQoKCwsLFRMZq6e00tXWXV9ei4uKX15dTEpJNjY2Eg8anZjEw93rTWNcX2ZRQDUyhmptGxcYAgIHMzJIRlxqHSomPz8rJRwZRjI0BAME", "twitch": "eTzRDwgbYWFh7e3thYWFtLS0q6urWEV1eTzRDwgbYWFh9/f31NTU5OTkycjIVD5zeTzRDwgcT09P1tbW6enpy8vLd26EZDeteTzSDwkdCQoLOjo7WlpZIhwqXjOij0b4", "max": "BAYOj46Tvr/B0tLSzs3P19jY0tLTVVdcBQYPjY2Rvb7A0dHSy8vNzs7PysrLUlNZAwUOXV1jeHh9gIGEfH2BaWpubW5zGBkiBAYPZGVre3yAjI2RaWpucXN3hYaKERIa", "youtube": "+uXl+t/g+u/u+fr5/v7+9/f3+/v7/f398D498EZE5m9vr6yszMzMra2tt7e3wMDA7TUz7UJA6G1spaKhmZmZnJycjo6OkpKS997c+NnZ+unn9vb29PT09PT08vLy8/Pz"};
+  function homeAppAt(point) {
+    const surf = activePreviewSurface();
+    if (statusText.textContent !== 'Inicio' || !surf) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 8;
+    canvas.height = 4;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const width = surf.w;
+    const height = surf.h;
+    const x = point.nx * width, y = point.ny * height;
+    const scale = width / 960;
+    // Search near the touch so clicking either side of a tile selects its center.
+    let best = 32, match = null;
+    for (let dy = -28; dy <= 28; dy += 4) {
+      for (let dx = -28; dx <= 28; dx += 4) {
+        ctx.drawImage(surf.el, x+(dx-25)*scale, y+(dy-12)*scale, 50*scale, 24*scale, 0, 0, 8, 4);
+        const pixels = ctx.getImageData(0,0,8,4).data;
+        for (const [app, sample] of Object.entries(homeTileSamples)) {
+          const rgb = atob(sample);
+          let diff = 0;
+          for (let j=0;j<96;j++) diff += Math.abs(rgb.charCodeAt(j)-pixels[Math.floor(j/3)*4+j%3]);
+          if (diff/96 < best) { best = diff/96; match = app; }
+        }
+      }
+    }
+    return match;
+  }
+
+  function sendAbsoluteHover(point, forceHome = false) {
+    if (!point || ws?.readyState !== WebSocket.OPEN) return;
+    const now = performance.now();
+    if (!forceHome && point.nxi === lastHoverNxi && point.nyi === lastHoverNyi) return;
+    const staleIdle = !hoverAnchored || (now - lastHoverSentAt) > 4000;
+    const needAnchor = forceHome || staleIdle;
+    window.__lastRemoteInputAt = now;
+    lastHoverSentAt = now;
+    lastHoverNxi = point.nxi;
+    lastHoverNyi = point.nyi;
+    hoverAnchored = true;
+    ws.send(`p:${point.nxi},${point.nyi},${needAnchor ? 1 : 0}`);
+  }
+
+  function sendAbsoluteTap(point, forceHome) {
+    if (!point || ws?.readyState !== WebSocket.OPEN) return;
+    const now = performance.now();
+    window.__lastRemoteInputAt = now;
+    lastHoverNxi = point.nxi;
+    lastHoverNyi = point.nyi;
+    lastHoverSentAt = now;
+    hoverAnchored = true;
+    ws.send(`t:${point.nxi},${point.nyi},${forceHome ? 1 : 0}`);
+  }
+
+  function resetPreviewPointer() {
+    cancelAnimationFrame(pendingMove);
+    pendingMove = 0;
+    pendingMovePoint = null;
+    pressedPoint = null;
+    hoverAnchored = false;
+    lastHoverNxi = -1;
+    lastHoverNyi = -1;
+    activePreviewTouches.clear();
+    multiTouchGesture = null;
+    if (previewCursorDot) previewCursorDot.hidden = true;
+  }
+
+  function bindPreviewPointer(surfaceEl) {
+    if (!surfaceEl) return;
+
+    surfaceEl.addEventListener('pointermove', event => {
+      const isTouch = event.pointerType === 'touch';
+      if (isTouch) {
+        if (activePreviewTouches.has(event.pointerId)) {
+          activePreviewTouches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+          if (multiTouchGesture) {
+            const first = multiTouchGesture.starts.get(event.pointerId);
+            if (first && Math.hypot(event.clientX - first.x, event.clientY - first.y) > 16) {
+              multiTouchGesture.moved = true;
+            }
+          }
+        }
+        if (!event.isPrimary || !pressedPoint || multiTouchGesture) return;
+        const dxTotal = event.clientX - pressedPoint.x;
+        const dyTotal = event.clientY - pressedPoint.y;
+        const dist = Math.hypot(dxTotal, dyTotal);
+        if (!pressedPoint.drag && dist > 12) {
+          pressedPoint.drag = true;
+          pressedPoint.axis = Math.abs(dxTotal) > Math.abs(dyTotal) * 1.35 ? 'x' : 'y';
+          pressedPoint.scrollAcc = 0;
+          pressedPoint.swipeAcc = 0;
+        }
+        if (pressedPoint.drag) {
+          const stepDx = event.clientX - pressedPoint.prevX;
+          const stepDy = event.clientY - pressedPoint.prevY;
+          pressedPoint.prevX = event.clientX;
+          pressedPoint.prevY = event.clientY;
+          if (pressedPoint.axis === 'y') {
+            pressedPoint.scrollAcc += stepDy;
+            if (Math.abs(pressedPoint.scrollAcc) >= 14 && ws?.readyState === WebSocket.OPEN) {
+              const mag = Math.min(34, Math.max(10, Math.round(Math.abs(pressedPoint.scrollAcc) * 0.65)));
+              const dy = pressedPoint.scrollAcc > 0 ? mag : -mag;
+              pressedPoint.scrollAcc = 0;
+              window.__lastRemoteInputAt = performance.now();
+              ws.send(`s:${dy}`);
+            }
+          } else {
+            pressedPoint.swipeAcc += stepDx;
+            if (Math.abs(pressedPoint.swipeAcc) >= 58) {
+              const dir = pressedPoint.swipeAcc > 0 ? 'RIGHT' : 'LEFT';
+              pressedPoint.swipeAcc = 0;
+              haptic(6);
+              send(`b:${dir}`);
+            }
+          }
+        }
+        return;
+      }
+
+      if (!event.isPrimary) return;
+      const point = previewPoint(event);
+      if (previewCursorDot) {
+        if (point) {
+          previewCursorDot.style.transform = `translate3d(${point.cssX}px, ${point.cssY}px, 0)`;
+          previewCursorDot.hidden = false;
+        } else {
+          previewCursorDot.hidden = true;
+        }
+      }
+      if (pressedPoint && Math.hypot(event.clientX - pressedPoint.x, event.clientY - pressedPoint.y) > 10) {
+        pressedPoint.drag = true;
+      }
+      if (!point) return;
+      pendingMovePoint = point;
+      if (!pendingMove) {
+        pendingMove = requestAnimationFrame(() => {
+          pendingMove = 0;
+          const next = pendingMovePoint;
+          pendingMovePoint = null;
+          if (next) sendAbsoluteHover(next, false);
+        });
+      }
+    });
+
+    surfaceEl.addEventListener('pointerdown', event => {
+      const isTouch = event.pointerType === 'touch';
+      if (isTouch) {
+        activePreviewTouches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (activePreviewTouches.size === 2) {
+          multiTouchGesture = {
+            at: performance.now(),
+            moved: false,
+            starts: new Map(activePreviewTouches)
+          };
+          pressedPoint = null;
+          return;
+        }
+        if (activePreviewTouches.size > 2) {
+          if (multiTouchGesture) multiTouchGesture.moved = true;
+          pressedPoint = null;
+          return;
+        }
+      }
+      if (!event.isPrimary || (!isTouch && event.button !== 0)) return;
+      const startPoint = previewPoint(event);
+      if (!startPoint) return;
+      if (document.activeElement !== tvPreviewEl) {
+        try { tvPreviewEl.focus({ preventScroll: true }); } catch {}
+      }
+      pressedPoint = {
+        x: event.clientX,
+        y: event.clientY,
+        prevX: event.clientX,
+        prevY: event.clientY,
+        at: performance.now(),
+        isTouch,
+        startPoint,
+        drag: false,
+        axis: null,
+        scrollAcc: 0,
+        swipeAcc: 0
+      };
+      try { surfaceEl.setPointerCapture(event.pointerId); } catch {}
+    });
+
+    surfaceEl.addEventListener('pointerup', event => {
+      const isTouch = event.pointerType === 'touch';
+      if (isTouch) {
+        activePreviewTouches.delete(event.pointerId);
+        if (multiTouchGesture && activePreviewTouches.size === 0) {
+          const dt = performance.now() - multiTouchGesture.at;
+          const ok = !multiTouchGesture.moved && dt < 380;
+          multiTouchGesture = null;
+          if (ok) {
+            haptic(14);
+            send('b:BACK');
+            const pt = previewPoint(event);
+            if (pt) showTapRipple(pt.cssX, pt.cssY, 'back');
+          }
+          return;
+        }
+      }
+      if (!event.isPrimary || !pressedPoint) return;
+      cancelAnimationFrame(pendingMove);
+      pendingMove = 0;
+      pendingMovePoint = null;
+
+      const pressed = pressedPoint;
+      pressedPoint = null;
+      if (pressed.drag) return;
+
+      // On touch, touchdown coordinates avoid lift-off finger roll; on mouse, release coordinates are exact
+      const point = pressed.isTouch ? pressed.startPoint : (previewPoint(event) || pressed.startPoint);
+      if (!point) return;
+
+      const app = homeAppAt(point);
+      showTapRipple(point.cssX, point.cssY, 'tap');
+      haptic(10);
+      if (app) {
+        send({ t: 'app', id: app });
+      } else {
+        const calibrating = previewCalBar && !previewCalBar.hidden;
+        const hoveredFresh = !pressed.isTouch && !calibrating && hoverAnchored &&
+          (performance.now() - lastHoverSentAt) < 3800;
+        sendAbsoluteTap(point, !hoveredFresh);
+      }
+    });
+
+    surfaceEl.addEventListener('contextmenu', event => {
+      const point = previewPoint(event);
+      if (!point) return;
+      event.preventDefault();
+      haptic(12);
+      showTapRipple(point.cssX, point.cssY, 'back');
+      send('b:BACK');
+    });
+
+    surfaceEl.addEventListener('wheel', event => {
+      if (tvPreviewEl.hasAttribute('data-paused') || ws?.readyState !== WebSocket.OPEN) return;
+      event.preventDefault();
+      const mag = Math.min(36, Math.max(12, Math.round(Math.abs(event.deltaY) * 0.16)));
+      const dy = event.deltaY > 0 ? -mag : mag;
+      window.__lastRemoteInputAt = performance.now();
+      ws.send(`s:${dy}`);
+    }, { passive: false });
+
+    surfaceEl.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse') resetPreviewPointer();
+    });
+    surfaceEl.addEventListener('pointercancel', resetPreviewPointer);
+  }
+  bindPreviewPointer(previewCanvas);
+  bindPreviewPointer(previewImage);
+
+  // --- TV Volume & State ---
+  function speakerHref(vol, muted) {
+    if (muted) return '#ph-speaker-slash-fill';
+    if (vol === 0) return '#ph-speaker-none';
+    if (vol < 45) return '#ph-speaker-low';
+    return '#ph-speaker-high';
+  }
+
+  function renderVolume(vol, muted) {
+    const v = Math.max(0, Math.min(100, Math.round(vol)));
+    currentVol = v;
+    currentMuted = Boolean(muted);
+    volFill.style.width = currentMuted ? '0%' : `${v}%`;
+    volNum.textContent = currentMuted ? 'Mute' : `${v}%`;
+    volSlider.setAttribute('aria-valuenow', String(v));
+    volSlider.classList.toggle('is-muted', currentMuted || v === 0);
+    btnMute.classList.toggle('muted', currentMuted);
+    volIcon.setAttribute('href', speakerHref(v, currentMuted));
+  }
+
+  function stepVolume(d) {
+    const step = d > 0 ? 1 : -1;
+    const next = Math.max(0, Math.min(100, currentVol + step));
+    const nextMuted = step > 0 ? false : currentMuted;
+    localVolLockUntil = performance.now() + 260;
+    renderVolume(next, nextMuted);
+    send(step > 0 ? 'v:1' : 'v:-1');
+  }
+
+  function toggleMute() {
+    const nextMuted = !currentMuted;
+    localVolLockUntil = performance.now() + 260;
+    renderVolume(currentVol, nextMuted);
+    send({ t: 'mute', m: nextMuted });
+  }
+
+  const quickControls = document.getElementById('quickControls');
+  const showPadPage = document.getElementById('showPadPage');
+  const showQuickPage = document.getElementById('showQuickPage');
+  const playbackBar = document.querySelector('.remote-playback');
+  const playbackKeys = playbackBar.querySelector('.deck-grid');
+  const playbackVolume = playbackBar.querySelector('.vol-module');
+  function setQuickPage(active) {
+    if (active && quickControls.hidden) {
+      quickControls.append(playbackVolume, playbackKeys);
+      playbackBar.hidden = true;
+    } else if (!active && !quickControls.hidden) {
+      playbackBar.append(playbackKeys, playbackVolume);
+      playbackBar.hidden = false;
+    }
+    quickControls.hidden = !active;
+    padModule.hidden = active;
+    showPadPage.setAttribute('aria-pressed', String(!active));
+    showQuickPage.setAttribute('aria-pressed', String(active));
+  }
+  showPadPage.onclick = () => setQuickPage(false);
+  showQuickPage.onclick = () => setQuickPage(true);
+  matchMedia('(max-width: 1020px)').addEventListener('change', event => {
+    if (event.matches) setQuickPage(false);
+  });
+
+  function setCursorMode(cursorActive) {
+    setQuickPage(false);
+    padModule.classList.toggle('cursor-mode', cursorActive);
+    segSwitch.classList.toggle('cursor-active', cursorActive);
+    segPad.classList.toggle('active', !cursorActive);
+    segPad.setAttribute('aria-selected', String(!cursorActive));
+    segCursor.classList.toggle('active', cursorActive);
+    segCursor.setAttribute('aria-selected', String(cursorActive));
+    railPad.classList.toggle('active', !cursorActive);
+    railCursor.classList.toggle('active', cursorActive);
+    railPadIcon.setAttribute('href', cursorActive ? '#ph-arrows-out-cardinal' : '#ph-arrows-out-cardinal-fill');
+    railCursorIcon.setAttribute('href', cursorActive ? '#ph-cursor-click-fill' : '#ph-cursor-click');
+  }
+
+  function applyState(s) {
+    if (!s) return;
+    const caps = s.capabilities || {};
+    const capability = (element, enabled) => element?.classList.toggle('capability-hidden', enabled === false);
+    capability(btnScreen, caps.screenMode);
+    capability(btnPower, caps.power);
+    capability(document.getElementById('railKeyboard'), caps.keyboard);
+    capability(document.getElementById('controlApps'), caps.apps);
+    capability(railCursor, caps.pointer);
+    capability(segCursor, caps.pointer);
+    capability(btnToast, caps.notices);
+    capability(document.getElementById('addTvApp'), caps.appCatalog);
+    capability(document.getElementById('controlInputs'), caps.inputs);
+    capability(document.getElementById('toggleControlInputs')?.closest('h2'), caps.inputs);
+    capability(pointerScaleRange?.closest('.settings-block'), caps.pointer);
+    capability(volSlider, caps.volumeAbsolute);
+    for (const el of document.querySelectorAll('[data-app="browser"]')) capability(el, s.provider !== 'android');
+    document.body.dataset.tvProvider = s.provider || 'lg';
+    if (caps.pointer === false && padModule.classList.contains('cursor-mode')) setCursorMode(false);
+    const isOn = s.connected && s.powerState !== 'standby' && s.powerState !== 'off';
+    const isAudioOnly = isOn && s.powerState === 'screen_off';
+
+    statusLed.className = 'led' + (s.waking ? ' waking' : (isOn ? ' on' : ''));
+    statusLed.parentElement.toggleAttribute('data-asleep', s.configured !== false && !s.waking && !isOn);
+    statusLed.parentElement.toggleAttribute('data-audio-only', isAudioOnly && !s.waking && s.configured !== false);
+    if (s.lanUrl) lanUrlText.textContent = s.lanUrl;
+    if (typeof s.pointerScale === 'number') syncPointerScaleUI(s.pointerScale);
+
+    let label = s.configured === false ? 'TV por vincular' : 'En reposo';
+    if (s.waking) label = 'Encendiendo...';
+    else if (isAudioOnly) label = 'Modo audio';
+    else if (isOn) label = s.appName || (s.powerState === 'unknown' ? 'Conectado' : 'TV activo');
+
+    renderStatus(label, isOn && !s.waking && !isAudioOnly && s.configured !== false && s.appName ? s.appId : '', s.deviceId);
+
+    btnPower.classList.toggle('active-titanium', isOn);
+    btnScreen.classList.toggle('active-titanium', isAudioOnly);
+    screenIcon.setAttribute('href', isAudioOnly ? '#ph-moon-fill' : '#ph-moon');
+
+    if (!draggingVol && performance.now() >= localVolLockUntil) {
+      renderVolume(s.volume ?? 20, s.muted);
+    }
+
+    const activeKey = isOn ? (s.appName || '').toLowerCase() : '';
+    syncPinnedTiles(s.pinnedApps || []);
+    for (const card of defaultCards) card.hidden = (s.hiddenApps || []).includes(card.firstElementChild.dataset.app);
+    for (const tile of extraTiles.values()) tile.classList.toggle('active', isOn && tile.dataset.tvId === s.appId);
+    for (const el of appMatches) {
+      const itemLabel = (el.dataset.label || '').trim().toLowerCase();
+      el.classList.toggle('active', Boolean(activeKey && activeKey === itemLabel));
+    }
+    document.dispatchEvent(new CustomEvent('controller:tv-state', { detail: s }));
+  }
+
+  function showAck(ms, label) {
+    if (label) showStatusMessage(label);
+    if (typeof ms === 'number') {
+      pingBadge.textContent = `${ms} ms`;
+      pingBadge.classList.add('visible');
+      clearTimeout(pingTimer);
+      pingTimer = setTimeout(() => pingBadge.classList.remove('visible'), 1500);
+    }
+  }
+
+  function connectWs() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(window.rohoDeviceUrl(`${proto}//${location.host}/ws`));
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.t === 'state') applyState(msg.s);
+        else if (msg.t === 'ack') showAck(msg.ms, msg.label);
+      } catch {}
+    };
+    ws.onclose = () => {
+      document.dispatchEvent(new CustomEvent('controller:tv-state'));
+      setTimeout(connectWs, 900);
+    };
+  }
+  connectWs();
+
+  const contactAngles = { UP: '0deg', RIGHT: '90deg', DOWN: '180deg', LEFT: '270deg' };
+  function markPadContact(el) {
+    el.parentElement.style.setProperty('--contact-angle', contactAngles[el.dataset.btn]);
+  }
+
+  function bindInstantButton(el, fireFn, repeatable) {
+    let holdTimeout = null;
+    let repeatTimer = null;
+    let heldSince = 0;
+    let pressedSince = 0;
+    let releaseTimer;
+    let activePointerType = '';
+    const direction = el.classList.contains('dpad-sector');
+    const minDwell = direction ? 60 : (el === btnPower ? 110 : 0);
+    const feedback = () => {
+      if (direction) markPadContact(el);
+      document.dispatchEvent(new CustomEvent('controller:feedback', { detail: el }));
+    };
+
+    const stop = () => {
+      if (minDwell && activePointerType) {
+        releaseTimer = setTimeout(() => el.classList.remove('pressed'),
+          Math.max(0, minDwell - (performance.now() - pressedSince)));
+      } else {
+        el.classList.remove('pressed');
+      }
+      clearTimeout(holdTimeout);
+      clearTimeout(repeatTimer);
+      holdTimeout = null;
+      repeatTimer = null;
+      if (activePointerType === 'touch') el.blur();
+      activePointerType = '';
+    };
+
+    const tickRepeat = () => {
+      if (!direction) haptic(5);
+      fireFn();
+      const elapsed = performance.now() - heldSince;
+      const nextDelay = direction ? (elapsed > 1100 ? 100 : 145) : (elapsed > 650 ? 34 : 50);
+      repeatTimer = setTimeout(tickRepeat, nextDelay);
+    };
+
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
+      clearTimeout(releaseTimer);
+      pressedSince = performance.now();
+      activePointerType = e.pointerType || '';
+      el.setPointerCapture(e.pointerId);
+      el.classList.add('pressed');
+      haptic(direction ? 9 : 12);
+      feedback();
+      fireFn();
+      if (repeatable && !(direction && e.pointerType === 'mouse')) {
+        heldSince = performance.now();
+        holdTimeout = setTimeout(tickRepeat, direction ? 450 : 180);
+      }
+    });
+
+    el.addEventListener('pointerup', stop);
+    el.addEventListener('pointercancel', stop);
+    el.addEventListener('lostpointercapture', stop);
+    el.addEventListener('click', (event) => {
+      if (event.detail !== 0 || event.pointerType) return;
+      feedback();
+      fireFn();
+    });
+  }
+
+  document.querySelectorAll('[data-btn]').forEach((el) => {
+    const key = el.getAttribute('data-btn');
+    bindInstantButton(el, () => send(`b:${key}`), el.hasAttribute('data-repeat'));
+  });
+
+  document.querySelectorAll('[data-volstep]').forEach((el) => {
+    const d = Number(el.getAttribute('data-volstep'));
+    bindInstantButton(el, () => stepVolume(d), true);
+  });
+
+  document.querySelectorAll('[data-media]').forEach((el) => {
+    const a = el.getAttribute('data-media');
+    bindInstantButton(el, () => send({ t: 'media', a }), false);
+  });
+
+  document.querySelectorAll('[data-app]').forEach((el) => {
+    const id = el.getAttribute('data-app');
+    bindInstantButton(el, () => send({ t: 'app', id }), false);
+  });
+
+  function pulsePowerButton() {
+    btnPower.classList.remove('power-click');
+    void btnPower.offsetWidth;
+    btnPower.classList.add('power-click');
+  }
+  btnPower.addEventListener('animationend', (e) => {
+    if (e.animationName === 'powerDepress') btnPower.classList.remove('power-click');
+  });
+
+  bindInstantButton(btnPower, () => { pulsePowerButton(); send({ t: 'power' }); }, false);
+  bindInstantButton(btnScreen, () => send({ t: 'screen' }), false);
+  bindInstantButton(btnMute, toggleMute, false);
+
+  segPad.addEventListener('pointerdown', (e) => { e.preventDefault(); setCursorMode(false); });
+  segCursor.addEventListener('pointerdown', (e) => { e.preventDefault(); setCursorMode(true); });
+  railPad.addEventListener('click', () => setCursorMode(false));
+  railCursor.addEventListener('click', () => setCursorMode(true));
+
+  // Wheel over D-Pad steps UP / DOWN instantly
+  const clickpadEl = padModule.querySelector('.clickpad');
+  let lastDpadWheelTs = 0;
+  clickpadEl.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const now = performance.now();
+    if (now - lastDpadWheelTs < 38) return;
+    lastDpadWheelTs = now;
+    send(e.deltaY > 0 ? 'b:DOWN' : 'b:UP');
+  }, { passive: false });
+
+  // Ultra-Fast Ballistic Trackpad (Full 1920x1080 Sweep in 1 Flick + PointerLock + 120Hz Touch)
+  const trackpadLabel = document.getElementById('trackpadLabel');
+  let lastX = null, lastY = null, lastMoveTs = 0;
+  let remX = 0, remY = 0;
+  let touchMoved = false, touchDownAt = 0;
+
+  function emitBallisticMove(rawDx, rawDy, dtMs, isTouch, isLocked) {
+    if (rawDx === 0 && rawDy === 0) return;
+    const dist = Math.hypot(rawDx, rawDy);
+    const velocity = dist / Math.max(3, Math.min(36, dtMs || 8)); // px per ms
+    const baseGain = isLocked ? 6.5 : (isTouch ? 7.5 : 8.5);
+    const accel = Math.min(15.5, velocity * 5.2);
+    const gain = baseGain + accel;
+
+    const totalX = rawDx * gain + remX;
+    const totalY = rawDy * gain + remY;
+    const sendDx = Math.trunc(totalX);
+    const sendDy = Math.trunc(totalY);
+    remX = totalX - sendDx;
+    remY = totalY - sendDy;
+
+    if (sendDx !== 0 || sendDy !== 0) {
+      send(`m:${sendDx},${sendDy}`);
+    }
+  }
+
+  trackpad.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'mouse') {
+      lastX = e.clientX;
+      lastY = e.clientY;
+      lastMoveTs = performance.now();
+    }
+  });
+
+  trackpad.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse' && document.pointerLockElement !== trackpad) {
+      lastX = null;
+      lastY = null;
+    }
+  });
+
+  trackpad.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') {
+      if (e.button === 0) {
+        e.preventDefault();
+        send('c');
+      }
+      return;
+    }
+    trackpad.setPointerCapture(e.pointerId);
+    lastX = e.clientX;
+    lastY = e.clientY;
+    lastMoveTs = performance.now();
+    remX = 0;
+    remY = 0;
+    touchMoved = false;
+    touchDownAt = lastMoveTs;
+  });
+
+  trackpad.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    send('b:BACK');
+  });
+
+  trackpad.addEventListener('dblclick', () => {
+    if (trackpad.requestPointerLock && document.pointerLockElement !== trackpad) {
+      try { trackpad.requestPointerLock(); } catch {}
+    }
+  });
+
+  document.addEventListener('pointerlockchange', () => {
+    if (trackpadLabel) {
+      trackpadLabel.textContent = document.pointerLockElement === trackpad
+        ? 'Mouse fijado · Esc suelta'
+        : 'Mueve · Clic · Rueda';
+    }
+  });
+
+  trackpad.addEventListener('pointermove', (e) => {
+    const now = performance.now();
+    const dt = now - (lastMoveTs || now - 8);
+    lastMoveTs = now;
+
+    if (document.pointerLockElement === trackpad) {
+      emitBallisticMove(e.movementX || 0, e.movementY || 0, dt, false, true);
+      return;
+    }
+
+    if (e.pointerType === 'mouse') {
+      if (lastX === null || lastY === null) {
+        lastX = e.clientX;
+        lastY = e.clientY;
+        return;
+      }
+      const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      let sumX = 0, sumY = 0;
+      for (const ev of events.length ? events : [e]) {
+        sumX += ev.clientX - lastX;
+        sumY += ev.clientY - lastY;
+        lastX = ev.clientX;
+        lastY = ev.clientY;
+      }
+      emitBallisticMove(sumX, sumY, dt, false, false);
+      return;
+    }
+
+    if (!trackpad.hasPointerCapture(e.pointerId)) return;
+    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    let sumX = 0, sumY = 0;
+    for (const ev of events.length ? events : [e]) {
+      sumX += ev.clientX - lastX;
+      sumY += ev.clientY - lastY;
+      lastX = ev.clientX;
+      lastY = ev.clientY;
+    }
+    if (Math.abs(sumX) + Math.abs(sumY) > 3) touchMoved = true;
+    emitBallisticMove(sumX, sumY, dt, true, false);
+  });
+
+  trackpad.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'mouse') return;
+    if (!touchMoved && performance.now() - touchDownAt < 250) {
+      haptic(8);
+      send('c');
+    }
+  });
+
+  trackpad.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const mag = Math.min(36, Math.max(12, Math.round(Math.abs(e.deltaY) * 0.16)));
+    const dy = e.deltaY > 0 ? -mag : mag;
+    send(`s:${dy}`);
+  }, { passive: false });
+
+  // 1:1 Direct Volume Slider (60Hz raw-frame dispatch)
+  let lastVolSent = -1;
+  let lastVolTs = 0;
+  function updateSliderFromPointer(clientX, forceSend) {
+    const rect = volRail.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(100, Math.round(((clientX - rect.left) / rect.width) * 100)));
+    localVolLockUntil = performance.now() + 260;
+    renderVolume(pct, false);
+    const now = performance.now();
+    if (forceSend || (pct !== lastVolSent && now - lastVolTs > 16)) {
+      lastVolSent = pct;
+      lastVolTs = now;
+      send(`V:${pct}`);
+    }
+  }
+
+  volSlider.addEventListener('pointerdown', (e) => {
+    if (volSlider.classList.contains('capability-hidden')) return;
+    draggingVol = true;
+    volSlider.classList.add('dragging');
+    volSlider.setPointerCapture(e.pointerId);
+    haptic(6);
+    updateSliderFromPointer(e.clientX, true);
+  });
+
+  volSlider.addEventListener('pointermove', (e) => {
+    if (!draggingVol) return;
+    updateSliderFromPointer(e.clientX, false);
+  });
+
+  const endVolDrag = (e) => {
+    if (!draggingVol) return;
+    updateSliderFromPointer(e.clientX, true);
+    draggingVol = false;
+    volSlider.classList.remove('dragging');
+  };
+  volSlider.addEventListener('pointerup', endVolDrag);
+  volSlider.addEventListener('pointercancel', () => {
+    draggingVol = false;
+    volSlider.classList.remove('dragging');
+  });
+
+  directForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = directInput.value.trim();
+    if (!q) return;
+    haptic(10);
+    showStatusMessage('Enviando...');
+    send({ t: 'laya', q });
+    directInput.value = '';
+    directInput.blur();
+  });
+
+  const popPairs = [
+    [btnUtilities, popUtilities],
+    [btnToast, popToast],
+    [btnMobile, popMobile],
+    [btnShortcuts, popShortcuts]
+  ];
+
+  function closeAllPopovers() {
+    popPairs.forEach(([b, p]) => {
+      b.classList.remove('open-state');
+      b.setAttribute('aria-expanded', 'false');
+      p.classList.remove('open');
+    });
+  }
+
+  window.addEventListener('hashchange', closeAllPopovers);
+
+  function togglePopover(btn, pop, focusEl) {
+    const wasOpen = pop.classList.contains('open');
+    closeAllPopovers();
+    if (!wasOpen) {
+      btn.classList.add('open-state');
+      btn.setAttribute('aria-expanded', 'true');
+      pop.classList.add('open');
+      if (focusEl) requestAnimationFrame(() => {
+        if (pop.classList.contains('open')) focusEl.focus();
+      });
+    }
+  }
+
+  btnUtilities.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePopover(btnUtilities, popUtilities, btnToast);
+  });
+
+  btnToast.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePopover(btnToast, popToast, toastInput);
+  });
+
+  btnMobile.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePopover(btnMobile, popMobile);
+  });
+
+  railMobileBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePopover(btnMobile, popMobile);
+  });
+
+  btnShortcuts.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePopover(btnShortcuts, popShortcuts, popShortcuts);
+  });
+
+  popPairs.forEach(([, p]) => {
+    p.addEventListener('click', (e) => e.stopPropagation());
+  });
+
+  document.addEventListener('click', closeAllPopovers);
+  document.getElementById('captureFromMenu').addEventListener('click', closeAllPopovers);
+  document.getElementById('settingsFromMenu').addEventListener('click', closeAllPopovers);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const opened = popPairs.find(([, panel]) => panel.classList.contains('open'));
+    if (!opened) return;
+    e.preventDefault();
+    closeAllPopovers();
+    const [opener] = opened;
+    (popUtilities.contains(opener) ? btnUtilities : opener).focus();
+  });
+
+  popToast.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = toastInput.value.trim();
+    if (!text) return;
+    haptic(10);
+    send({ t: 'toast', text });
+    showStatusMessage('Aviso enviado');
+    toastInput.value = '';
+    closeAllPopovers();
+    btnUtilities.focus();
+  });
+
+  btnCopyLan.addEventListener('click', async () => {
+    const url = lanUrlText.textContent.trim();
+    if (!url.startsWith('http')) return;
+    let copied;
+    try {
+      await navigator.clipboard.writeText(url);
+      copied = true;
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(lanUrlText);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      try { copied = document.execCommand('copy'); } catch { copied = false; }
+      if (copied) selection.removeAllRanges();
+    }
+    btnCopyLan.textContent = copied ? 'Copiado' : 'Seleccionado';
+    setTimeout(() => { btnCopyLan.textContent = 'Copiar'; }, 1400);
+  });
+
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function setupMic(buttonEl, inputEl, defaultPlaceholder, onResultFn) {
+    if (!SpeechRec) {
+      buttonEl.style.display = 'none';
+      return;
+    }
+    const rec = new SpeechRec();
+    rec.lang = 'es-CO';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    let active = false;
+
+    const toggle = () => {
+      if (active) {
+        rec.stop();
+        return;
+      }
+      try {
+        rec.start();
+        active = true;
+        buttonEl.classList.add('listening');
+        inputEl.placeholder = 'Escuchando...';
+      } catch {}
+    };
+
+    buttonEl.addEventListener('click', toggle);
+
+    rec.onresult = (ev) => {
+      const transcript = ev.results?.[0]?.[0]?.transcript?.trim();
+      if (transcript) onResultFn(transcript);
+    };
+
+    const reset = () => {
+      active = false;
+      buttonEl.classList.remove('listening');
+      inputEl.placeholder = defaultPlaceholder;
+    };
+    rec.onend = reset;
+    rec.onerror = reset;
+  }
+
+  setupMic(btnMic, directInput, 'YouTube o comando TV...', (t) => {
+    showStatusMessage(t);
+    send({ t: 'laya', q: t });
+  });
+
+  const arrowButtons = Object.fromEntries(['Up', 'Right', 'Down', 'Left'].map(direction =>
+    ['Arrow' + direction, clickpadEl.querySelector('.dpad-' + direction.toLowerCase())]));
+  window.addEventListener('keyup', e => arrowButtons[e.key]?.classList.remove('key-held'));
+  window.addEventListener('blur', () => {
+    for (const button of Object.values(arrowButtons)) button.classList.remove('key-held');
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (document.body.dataset.tvPage !== 'control' || e.defaultPrevented || document.querySelector('#appTileMenu:popover-open') ||
+        document.querySelector('dialog[open]') ||
+        popPairs.some(([, panel]) => panel.classList.contains('open'))) return;
+    const active = document.activeElement;
+    if (active?.closest('a, button') && ['Enter', ' '].includes(e.key)) return;
+    if (active === directInput || active === toastInput) {
+      if (e.key === 'Escape') {
+        active.blur();
+        closeAllPopovers();
+      }
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+      e.preventDefault();
+      setSidebarExpanded(!sidebar.classList.contains('expanded'));
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    const arrowButton = arrowButtons[e.key];
+    if (arrowButton) {
+      e.preventDefault();
+      if (!e.repeat) {
+        arrowButton.classList.add('key-held');
+        markPadContact(arrowButton);
+        document.dispatchEvent(new CustomEvent('controller:feedback', { detail: arrowButton }));
+      }
+      send('b:' + arrowButton.dataset.btn);
+      return;
+    }
+
+    const map = {
+      '[': () => setSidebarExpanded(!sidebar.classList.contains('expanded')),
+      Enter: () => send('b:ENTER'),
+      Backspace: () => send('b:BACK'),
+      Escape: () => {
+        if (document.fullscreenElement) return;
+        closeAllPopovers();
+        send('b:HOME');
+      },
+      '+': () => stepVolume(1),
+      '=': () => stepVolume(1),
+      '-': () => stepVolume(-1),
+      m: () => toggleMute(),
+      M: () => toggleMute(),
+      ' ': () => send({ t: 'media', a: 'play' }),
+      '/': () => { e.preventDefault(); directInput.focus(); }
+    };
+
+    if (map[e.key]) {
+      e.preventDefault();
+      map[e.key]();
+    }
+  });
+})();
+</script>
+</body>
+</html>
